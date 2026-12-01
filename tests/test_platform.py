@@ -6,7 +6,6 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from helpers import cfg
@@ -25,7 +24,7 @@ class PlatformTest(unittest.TestCase):
         cls.summary = pipeline.run(cls.db, cls.config, cls.scores, log=lambda _: None)
         cls.assets = Path(cls.tmp.name) / "assets"
         cls.platform = server.Platform(cls.db, cls.assets)
-        cls.web = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(cls.platform))
+        cls.web = server.Server(("127.0.0.1", 0), server.make_handler(cls.platform))
         threading.Thread(target=cls.web.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.web.server_address[1]}"
 
@@ -122,9 +121,68 @@ class PlatformTest(unittest.TestCase):
         self.assertIn(b"All subscribers, viewing and results are made up", self.get("/"))
         user = next(iter(self.platform.scores))
         content = json.loads(self.get("/api/content"))[0]["id"]
-        for path in ("/api/overview", "/api/accounts", "/api/models", "/api/experiments",
-                     f"/api/account/{user}", f"/api/exposure/{content}", "/app.js", "/style.css"):
+        for path in ("/api/overview", "/api/accounts", "/api/models", "/api/experiments", "/api/dashboard",
+                     "/api/customers", "/api/tour", f"/api/account/{user}", f"/api/exposure/{content}",
+                     f"/api/network/{content}", "/style.css", *(f"/{name}" for name in server.SCRIPTS)):
             self.assertTrue(self.get(path), path)
+        page = self.get("/").decode()
+        for name in server.SCRIPTS:
+            self.assertIn(f'src="/{name}"', page)
+
+    def test_many_requests_at_once_all_succeed(self):
+        results, paths = [], ["/", "/style.css", *(f"/{n}" for n in server.SCRIPTS)] * 5
+        workers = [threading.Thread(target=lambda p=p: results.append(len(self.get(p)))) for p in paths]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+        self.assertEqual(len(results), len(paths))
+
+    def test_value_at_risk_and_activity(self):
+        prices = {p["plan_id"]: p["price"] for p in self.config["plans"]}
+        for score in self.platform.scores.values():
+            if score["status"] == "scored":
+                expected = min(1.0, score["p_voluntary"] + score["p_involuntary"]) * prices[score["plan_id"]]
+                self.assertAlmostEqual(score["value_at_risk"], expected, delta=0.25)
+            else:
+                self.assertIsNone(score["value_at_risk"])
+            self.assertEqual(len(score["activity"]), 12 if score["adult"] else 0)
+
+    def test_dashboard_figures_agree_with_the_scores(self):
+        data = json.loads(self.get("/api/dashboard"))
+        scored = [s for s in self.platform.scores.values() if s["status"] == "scored"]
+        figures = data["summary"]
+        self.assertEqual(sum(b["accounts"] for b in figures["risk_bands"]), len(scored))
+        self.assertEqual(figures["value_at_risk"], round(sum(s["value_at_risk"] for s in scored)))
+        self.assertTrue(0 <= figures["top_decile_share"] <= 1)
+        self.assertTrue(data["insights"])
+        for item in data["insights"]:
+            self.assertTrue(item["title"] and item["evidence"] and item["step"] and item["link"].startswith("#"))
+
+    def test_queue_is_ordered_and_never_lists_children(self):
+        queue = self.platform.customers(limit=10000)["customers"]
+        values = [c["value_at_risk"] or 0 for c in queue]
+        self.assertEqual(values, sorted(values, reverse=True))
+        for item in queue:
+            self.assertTrue(self.platform.scores[item["user_id"]]["adult"])
+        for item in self.platform.customers(reason="payment")["customers"]:
+            self.assertIn("payment", item["reason_groups"])
+
+    def test_walkthrough_examples_are_ones_to_act_on(self):
+        for item in self.platform.tour():
+            score = self.platform.scores[item["user_id"]]
+            self.assertTrue(score["execute"] and score["adult"])
+            self.assertEqual(score["recommended_action"], item["action"])
+
+    def test_network_never_offers_the_title_itself(self):
+        content = self.platform.content()[0]
+        network = self.platform.network(content["id"])
+        self.assertEqual(network["total"], content["followers"])
+        ids = [f["user_id"] for f in network["followers"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(ids), min(90, network["total"] - max(0, network["flagged"] - 36)))
+        self.assertNotIn(content["title"], [f["alternative"] for f in network["followers"]])
+        self.assertIsNone(self.platform.network("account:nobody"))
 
     def test_unknown_paths_and_foreign_hosts_are_refused(self):
         for path, headers, status in (("/api/account/nobody", None, 404), ("/../config/churn.json", None, 404),

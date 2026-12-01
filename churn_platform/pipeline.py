@@ -151,6 +151,7 @@ def score(db, history, catalogue, scoring_models, config):
     for plan in config["plans"]:
         graph.add_node(f"plan:{plan['plan_id']}", plan["name"], price=plan["price"])
 
+    prices = {p["plan_id"]: p["price"] for p in config["plans"]}
     outputs = []
     for user_id, periods in history.periods.items():
         current = [p for p in periods if p["start_date"] <= as_of < p["end_date"]]
@@ -212,6 +213,16 @@ def score(db, history, catalogue, scoring_models, config):
             decision = {"arm": "global_holdout" if holdout else "not_targeted",
                         "action": None, "execute": False, "blocked_by": []}
 
+        # Weekly viewing hours, oldest first, for the last 12 weeks.
+        activity = []
+        if adult:
+            activity = [0.0] * 12
+            for play in history.plays(user_id, as_of - 84, as_of):
+                activity[11 - (as_of - play[0]) // 7] += play[2] / 60
+            activity = [round(hours, 1) for hours in activity]
+        price = prices[period["plan_id"]]
+        at_risk = (round(min(1.0, probabilities["voluntary"] + probabilities["involuntary"]) * price, 2)
+                   if modelled else None)
         start = period["start_date"]
         cohort = ("winter_2026" if period["end_date"] - start < 100
                   and cfg.day("2026-11-17") <= account["signup_date"] <= cfg.day("2026-11-25") else None)
@@ -228,6 +239,8 @@ def score(db, history, catalogue, scoring_models, config):
                       else "cancel_pending" if cancel_pending else "scored" if modelled
                       else "partner_billed" if not direct else "not_due",
             "plan_id": period["plan_id"], "billing_owner": period["billing_owner"],
+            "price": price, "value_at_risk": at_risk, "activity": activity,
+            "member_since": cfg.iso(account["signup_date"]),
             "mandate_type": period["mandate_type"], "language": account["language_pref"],
             "cohort": cohort if adult else None, "adult": adult,
             "bridge": bridge,
@@ -314,6 +327,9 @@ def run(db_path, config, scores_path=None, log=print):
                 scores_path.unlink()
             raise RuntimeError("Scoring stopped; data quality gates failed: " + "; ".join(failed))
 
+        tables = ("dim_account", "subscription_period", "subscription_event", "payment_attempt",
+                  "play_session", "support_ticket", "dim_content")
+        save("volumes", {t: warehouse.scalar(db, f"SELECT COUNT(*) FROM {t}") for t in tables})
         log("Quality gates passed. Loading history...")
         history = ft.History(db)
         catalogue = kg.build_catalogue(db)

@@ -26,12 +26,8 @@ python3 -m churn_platform serve
 Then open <http://127.0.0.1:8765>. `build` recreates the database in `var/`
 from scratch. Run `build` again before `serve` after changing code or config.
 
-| Page | Shows |
-|---|---|
-| Overview | Loss rates, reasons, actions, data quality gates, graph size |
-| Accounts | Risk, reasons, recommended action and the graph around one account |
-| Content impact | Who depends on a title and what they have left without it |
-| Models and tests | Backtests, release gates and the randomized test |
+The demo walks from the problem to the product and the evidence; see
+[the page list](docs/platform.md#web-demo).
 
 The server is read-only, has no sign-in and listens only on your machine.
 
