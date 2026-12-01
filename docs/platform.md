@@ -57,8 +57,8 @@ to query it.
 
 ## Web demo
 
-The web app is branded **SynapseGraph**, a working name that has not been checked
-for availability or trademarks.
+The web app is branded **Kortex**, a working name. It has not had a trademark or
+domain clearance.
 
 | Page | Purpose |
 |---|---|

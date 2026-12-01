@@ -1,6 +1,6 @@
 # OTT Churn
 
-**SynapseGraph** is a knowledge graph–powered customer intelligence prototype:
+**Kortex** is a knowledge graph–powered customer intelligence prototype:
 churn prediction and retention for a streaming subscription service.
 
 > **All subscribers, viewing and results here are synthetic.** The patterns come
