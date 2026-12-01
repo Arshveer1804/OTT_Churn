@@ -23,7 +23,8 @@ class PlatformTest(unittest.TestCase):
         cls.scores = Path(cls.tmp.name) / "scores.jsonl"
         synthetic.generate(cls.db, cls.config, accounts=1500)
         cls.summary = pipeline.run(cls.db, cls.config, cls.scores, log=lambda _: None)
-        cls.platform = server.Platform(cls.db)
+        cls.assets = Path(cls.tmp.name) / "assets"
+        cls.platform = server.Platform(cls.db, cls.assets)
         cls.web = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(cls.platform))
         threading.Thread(target=cls.web.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.web.server_address[1]}"
@@ -96,6 +97,26 @@ class PlatformTest(unittest.TestCase):
             for row in rows:
                 self.assertAlmostEqual(row["difference"], row["with_graph"] - row["without_graph"])
                 self.assertLessEqual(row["low"], row["high"])
+
+    def test_only_listed_local_images_are_served(self):
+        self.assertEqual(json.loads(self.get("/api/assets")), {})
+        self.assets.mkdir(exist_ok=True)
+        self.addCleanup(lambda: [p.unlink() for p in self.assets.iterdir()])
+        (self.assets / "logo.png").write_bytes(b"\x89PNG test")
+        (self.assets / "notes.txt").write_text("private")
+        (self.assets / "bad.svg").write_text("<svg/>")
+        (self.assets / "link.png").symlink_to(self.assets / "notes.txt")
+        self.assertEqual(json.loads(self.get("/api/assets")), {"logo": "logo.png"})
+        self.assertEqual(self.get("/assets/logo.png"), b"\x89PNG test")
+        for name in ("notes.txt", "bad.svg", "link.png", "../platform.db", "%2e%2e/platform.db"):
+            with self.assertRaises(urllib.error.HTTPError, msg=name) as caught:
+                self.get(f"/assets/{name}")
+            self.assertEqual(caught.exception.code, 404, name)
+            caught.exception.close()
+
+    def test_brand_assets_are_ignored_by_git(self):
+        ignored = (cfg.ROOT / ".gitignore").read_text().splitlines()
+        self.assertIn(f"{cfg.ASSETS_DIR.name}/", ignored)
 
     def test_pages_and_api(self):
         self.assertIn(b"All subscribers, viewing and results are made up", self.get("/"))

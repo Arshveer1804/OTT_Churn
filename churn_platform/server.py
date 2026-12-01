@@ -1,6 +1,7 @@
 """Read-only local web platform. Binds to 127.0.0.1 only."""
 
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -15,10 +16,15 @@ STATIC = {
 }
 
 
+ASSET_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
+ASSET_NAME = re.compile(r"([a-z0-9_]+)\.(png|jpe?g|webp)")
+
+
 class Platform:
     """Everything the API serves, loaded once from the last pipeline run."""
 
-    def __init__(self, db_path):
+    def __init__(self, db_path, assets_dir=cfg.ASSETS_DIR):
+        self.assets_dir = assets_dir
         if not db_path.exists():
             raise FileNotFoundError(f"{db_path} not found. Run: python3 -m churn_platform build")
         db = warehouse.connect(db_path, read_only=True)
@@ -32,6 +38,23 @@ class Platform:
             db.close()
         self.as_of = cfg.day(self.meta["run"]["data_through"])
         self.ontology = cfg.load()["ontology"]
+
+    def asset_files(self):
+        """{name without extension: file name} for usable images, read on each call."""
+        if not self.assets_dir.is_dir():
+            return {}
+        found = {}
+        for path in sorted(self.assets_dir.iterdir()):
+            match = ASSET_NAME.fullmatch(path.name)
+            if match and path.is_file() and not path.is_symlink():
+                found[match.group(1)] = path.name
+        return found
+
+    def asset(self, name):
+        """(content type, bytes) for a listed image, otherwise None."""
+        if name not in self.asset_files().values():
+            return None
+        return ASSET_TYPES[name.rsplit(".", 1)[1]], (self.assets_dir / name).read_bytes()
 
     def overview(self):
         scored = [s for s in self.scores.values() if s["status"] == "scored"]
@@ -87,7 +110,10 @@ class Platform:
             followers = sum(e["props"]["share"] >= kg.FOLLOW_SHARE
                             for e in self.graph.in_edges(node["id"], "WATCHED"))
             start, end = min(live)
+            theme = (self.graph.first_target(node["id"], "IS_SPORT")
+                     or self.graph.first_target(node["id"], "HAS_GENRE"))
             items.append({"id": node["id"], "title": node["label"], "kind": node["props"]["kind"],
+                          "theme": theme.split(":", 1)[1] if theme else None,
                           "collection": node["props"]["collection"], "featured": node["props"]["featured"],
                           "on_air": start <= self.as_of, "starts": cfg.iso(start), "ends": cfg.iso(end),
                           "followers": followers})
@@ -106,6 +132,8 @@ class Platform:
             return self.overview()
         if path == "/api/accounts":
             return self.accounts(first("reason"), first("status"), first("search"))
+        if path == "/api/assets":
+            return self.asset_files()
         if path == "/api/content":
             return self.content()
         if path == "/api/models":
@@ -128,6 +156,10 @@ def make_handler(platform):
                 return self.reply(403, "text/plain", b"Forbidden")
             url = urlsplit(self.path)
             path = unquote(url.path)
+            if path.startswith("/assets/"):
+                found = platform.asset(path[len("/assets/"):])
+                if found:
+                    return self.reply(200, found[0], found[1])
             if path in STATIC:
                 name, kind = STATIC[path]
                 return self.reply(200, kind, (cfg.WEB_DIR / name).read_bytes())
@@ -138,7 +170,8 @@ def make_handler(platform):
 
         def reply(self, status, kind, body):
             self.send_response(status)
-            self.send_header("Content-Type", f"{kind}; charset=utf-8")
+            binary = kind.startswith("image/")
+            self.send_header("Content-Type", kind if binary else f"{kind}; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:")
             self.send_header("X-Content-Type-Options", "nosniff")

@@ -3,6 +3,7 @@
 const view = document.getElementById("view");
 const tip = document.getElementById("tip");
 let overview;
+let assets = {}; // optional images from the private brand_assets folder
 
 // ---------- helpers ----------
 function build(element, attrs, children) {
@@ -185,6 +186,27 @@ function graphChart(graph) {
 }
 
 // ---------- pages ----------
+// Simple original drawings, chosen by sport or genre. Paths use a 24 x 24 box.
+const ICONS = {
+  cricket: "M14 3l7 7-9 9-4-1-1-4zM7 17l-4 4M5 6a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0",
+  football: "M12 3a9 9 0 100 18 9 9 0 100-18M12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M21 10l-5 1M17.5 19l-3-3.5M6.5 19l3-3.5M3 10l5 1",
+  combat: "M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 10h6v5H9zM9 10V8h6v2",
+  tennis: "M12 3a9 9 0 100 18 9 9 0 100-18M5 6c5 3 5 9 0 12M19 6c-5 3-5 9 0 12",
+  comedy: "M12 3a9 9 0 100 18 9 9 0 100-18M8 14c2 3 6 3 8 0M9 9v1M15 9v1",
+  drama: "M4 5h16v6a8 8 0 01-16 0zM8 10h2M14 10h2M9 16c2-2 4-2 6 0",
+  thriller: "M10 3a7 7 0 100 14 7 7 0 100-14M15 15l6 6",
+  action: "M13 2L4 14h6l-1 8 11-13h-7z",
+  "game show": "M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z",
+};
+const FILM_ICON = "M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4";
+
+function artwork(item) {
+  const key = item.id.split(":")[1];
+  if (assets[key]) return h("img", { class: "art", src: `/assets/${assets[key]}`, alt: "" });
+  return h("div", { class: `art drawn ${item.collection.toLowerCase().split(" ")[0]}`, "aria-hidden": "true" },
+    s("svg", { viewBox: "0 0 24 24" }, s("path", { d: ICONS[item.theme] || FILM_ICON })));
+}
+
 const badge = (featured) => h("span", { class: featured ? "badge" : "badge plain" }, featured ? "Featured" : "Invented");
 const COLLECTIONS = ["Sports", "Originals", "TV shows", "New releases", "Regional"];
 
@@ -193,7 +215,7 @@ function rails(items, selected) {
     const members = items.filter((i) => i.collection === name);
     return members.length > 0 && card(name, null, h("div", { class: "rail" }, members.map((i) =>
       h("a", { class: "poster", href: `#content/${i.id}`, "aria-current": i.id === selected ? "true" : null },
-        badge(i.featured), h("strong", {}, i.title),
+        artwork(i), badge(i.featured), h("strong", {}, i.title),
         h("span", {}, `${i.followers} followers`, h("br"), i.on_air ? `On air to ${i.ends}` : `Starts ${i.starts}`)))));
   });
 }
@@ -206,6 +228,7 @@ async function hero() {
   const next = live[0];
   const impact = await api(`/api/exposure/${encodeURIComponent(next.id)}`);
   return h("section", { class: "hero" },
+    artwork(next),
     h("span", { class: "eyebrow" }, `Ending soonest · ${next.ends} (assumed date)`),
     h("h2", {}, next.title),
     h("p", { class: "muted" }, `${impact.accounts} followers · ${impact.high_risk} flagged at risk · ${impact.no_alternative} with no next title found`),
@@ -369,8 +392,17 @@ async function route() {
   }
 }
 
-api("/api/overview").then((data) => {
+function showLogo() {
+  if (!assets.logo) return;
+  const note = "Images come from files on this computer.";
+  document.querySelector(".brand").replaceChildren(
+    h("img", { src: `/assets/${assets.logo}`, alt: "Logo supplied on this computer", title: note }));
+}
+
+Promise.all([api("/api/overview"), api("/api/assets")]).then(([data, files]) => {
   overview = data;
+  assets = files;
+  showLogo();
   document.getElementById("run").textContent =
     `Data through ${data.run.data_through} · model ${data.run.versions.model} · policy ${data.run.versions.policy}`;
   window.addEventListener("hashchange", route);

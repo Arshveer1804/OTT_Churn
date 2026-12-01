@@ -14,3 +14,6 @@ data/*
 
 # Built database and scores
 var/
+
+# Third-party logos and artwork stay on this computer
+brand_assets/

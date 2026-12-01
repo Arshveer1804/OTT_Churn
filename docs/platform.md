@@ -69,6 +69,23 @@ This project is not affiliated with or endorsed by Sony LIV.
 Films never count as "ending". The dates drive content-ending flags and next-title
 suggestions, so replace them with a confirmed schedule before relying on either.
 
+## Logos and artwork
+
+The repository contains no third-party logos or artwork. Title cards use simple
+original drawings.
+
+If you have permission to use official files, put them in `brand_assets/` and
+reload the page. Git ignores that folder, so the files are not committed.
+
+| File name | Where it appears |
+|---|---|
+| `logo.png` | Top of the side menu |
+| `<content id>.png`, for example `t_nz_tour.png` | That title's card and banner |
+
+PNG, JPG and WebP work. Content ids are the keys in `TOURNAMENTS`, `SERIES` and
+`FILMS` in `churn_platform/synthetic.py`. Remove the files before sharing
+screenshots or a copy of the folder with anyone not covered by that permission.
+
 ## What is covered
 
 | Spec area | Status |

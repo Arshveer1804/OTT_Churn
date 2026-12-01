@@ -10,6 +10,8 @@ SQL_DIR = ROOT / "sql"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 DEFAULT_DB = ROOT / "var" / "platform.db"
 DEFAULT_SCORES = ROOT / "var" / "scores.jsonl"
+# Logos and artwork you are allowed to use. Ignored by Git, so never published from here.
+ASSETS_DIR = ROOT / "brand_assets"
 
 
 def _read(name):
