@@ -1,4 +1,8 @@
-"""Seeded synthetic warehouse. Every record, title and tournament is made up.
+"""Seeded synthetic warehouse. Every subscriber, event and result is made up.
+
+Titles marked featured were listed on the Sony LIV public home page on
+2026-12-01. Their genres, languages and run dates here are assumptions made for
+simulation, not a real schedule. All other titles are invented.
 
 Loss depends on engagement, content ending, price, playback quality, support and
 payment reliability. A randomized "content_bridge" test has a planted effect:
@@ -15,27 +19,46 @@ from . import policy
 LANGUAGES = {"Hindi": 50, "Tamil": 15, "Telugu": 13, "Marathi": 12, "Malayalam": 10}
 SPORTS = {"cricket": 60, "football": 20, "tennis": 10, "combat": 10}
 
-# content_id: (title, sport, windows)
+ALWAYS = [("2024-01-01", "2027-12-31")]  # runs throughout the simulation
+
+# content_id: (title, sport, featured, windows). All dates are assumptions.
 TOURNAMENTS = {
-    "t_monsoon": ("Monsoon Cricket Cup", "cricket", [("2025-06-05", "2025-07-20"), ("2026-06-04", "2026-07-19"), ("2027-06-03", "2027-07-18")]),
-    "t_winter": ("Winter Tour Series", "cricket", [("2025-01-08", "2025-02-12"), ("2025-11-18", "2025-12-20"), ("2026-11-19", "2026-12-14")]),
-    "t_continental": ("Continental Cricket Trophy", "cricket", [("2025-09-08", "2025-09-28"), ("2026-03-02", "2026-03-30"), ("2026-09-07", "2026-09-27"), ("2027-02-01", "2027-02-28")]),
-    "t_champions": ("Champions Night League", "football", [("2024-09-17", "2025-05-31"), ("2025-09-16", "2026-05-30"), ("2026-09-15", "2027-05-29")]),
-    "t_clay": ("Clay Court Open", "tennis", [("2025-05-25", "2025-06-08"), ("2026-05-24", "2026-06-07"), ("2027-05-23", "2027-06-06")]),
-    "t_fight": ("Fight Night Season", "combat", [("2025-02-01", "2025-04-30"), ("2025-10-01", "2025-12-15"), ("2026-02-01", "2026-04-30"), ("2026-10-01", "2026-12-15")]),
+    "t_nz_tour": ("India Tour of New Zealand 2026", "cricket", True, [("2026-11-19", "2026-12-14")]),
+    "t_ucl": ("UEFA Champions League", "football", True, [("2024-09-17", "2025-05-31"), ("2025-09-16", "2026-05-30"), ("2026-09-15", "2027-05-29")]),
+    "t_isl": ("Indian Super League", "football", True, [("2025-02-01", "2025-04-12"), ("2026-02-14", "2026-05-17"), ("2026-10-10", "2027-04-25")]),
+    "t_ufc": ("UFC", "combat", True, [("2025-02-01", "2025-04-30"), ("2025-10-01", "2025-12-15"), ("2026-02-01", "2026-04-30"), ("2026-10-01", "2026-12-15")]),
+    "t_monsoon": ("Monsoon Cricket Cup", "cricket", False, [("2025-06-05", "2025-07-20"), ("2026-06-04", "2026-07-19"), ("2027-06-03", "2027-07-18")]),
+    "t_winter": ("Winter Cricket Series", "cricket", False, [("2025-01-08", "2025-02-12"), ("2025-11-18", "2025-12-20")]),
+    "t_continental": ("Continental Cricket Trophy", "cricket", False, [("2025-09-08", "2025-09-28"), ("2026-03-02", "2026-03-30"), ("2026-09-07", "2026-09-27"), ("2027-02-01", "2027-02-28")]),
+    "t_clay": ("Clay Court Open", "tennis", False, [("2025-05-25", "2025-06-08"), ("2026-05-24", "2026-06-07"), ("2027-05-23", "2027-06-06")]),
 }
 
-# content_id: (title, genre, language, windows)
+# content_id: (title, genre, language, collection, featured, windows)
 SERIES = {
-    "s_ledger": ("Ledger of Lies", "drama", "Hindi", [("2025-03-07", "2025-04-25"), ("2026-05-01", "2026-06-19"), ("2027-04-02", "2027-05-21")]),
-    "s_postoffice": ("Village Post Office", "comedy", "Hindi", [("2025-08-01", "2025-09-19"), ("2026-12-11", "2027-01-29")]),
-    "s_question": ("Big Question Night", "game show", "Hindi", [("2025-08-11", "2025-12-26"), ("2026-08-10", "2026-12-25")]),
-    "s_dance": ("Dance Arena", "reality", "Hindi", [("2025-10-04", "2026-01-31"), ("2026-10-03", "2027-01-30")]),
-    "s_harbour": ("Harbour Files", "thriller", "Tamil", [("2025-04-11", "2025-05-30"), ("2026-10-23", "2026-12-18")]),
-    "s_startup": ("Startup Street", "drama", "Tamil", [("2026-01-09", "2026-02-27"), ("2027-01-08", "2027-02-26")]),
-    "s_deccan": ("Deccan Heist", "action", "Telugu", [("2025-06-13", "2025-08-01"), ("2026-09-04", "2026-10-23"), ("2027-03-05", "2027-04-23")]),
-    "s_chawl": ("Chawl Diaries", "comedy", "Marathi", [("2025-02-14", "2025-04-04"), ("2026-04-10", "2026-05-29"), ("2027-01-15", "2027-03-05")]),
-    "s_coast": ("Coastline Murders", "thriller", "Malayalam", [("2025-07-04", "2025-08-22"), ("2026-12-04", "2027-01-22")]),
+    "s_gullak": ("Gullak", "comedy", "Hindi", "Originals", True, [("2025-08-01", "2025-09-19"), ("2026-12-11", "2027-01-29")]),
+    "s_undekhi": ("Undekhi", "thriller", "Hindi", "Originals", True, [("2025-05-09", "2025-06-27"), ("2026-10-30", "2026-12-18")]),
+    "s_maharani": ("Maharani", "drama", "Hindi", "Originals", True, [("2025-03-07", "2025-04-25"), ("2026-05-01", "2026-06-19"), ("2027-04-02", "2027-05-21")]),
+    "s_scam": ("Scam 1992: The Harshad Mehta Story", "drama", "Hindi", "Originals", True, ALWAYS),
+    "s_hunt": ("The Hunt", "thriller", "Hindi", "Originals", True, [("2025-07-04", "2025-08-15"), ("2026-07-03", "2026-08-14")]),
+    "s_kbc": ("Kaun Banega Crorepati", "game show", "Hindi", "TV shows", True, [("2025-08-11", "2025-12-26"), ("2026-08-10", "2026-12-25")]),
+    "s_tmkoc": ("Taarak Mehta Ka Ooltah Chashmah", "comedy", "Hindi", "TV shows", True, ALWAYS),
+    "s_gameshow": ("Indian Game Show", "game show", "Hindi", "TV shows", True, [("2025-10-04", "2026-01-31"), ("2026-10-03", "2027-01-30")]),
+    "s_hastinapur": ("Hastinapur Ke Veer", "drama", "Hindi", "TV shows", True, ALWAYS),
+    "s_pushpa": ("Pushpa Impossible", "drama", "Hindi", "TV shows", True, ALWAYS),
+    "s_harbour": ("Harbour Files", "thriller", "Tamil", "Regional", False, [("2025-04-11", "2025-05-30"), ("2026-10-23", "2026-12-18")]),
+    "s_startup": ("Startup Street", "drama", "Tamil", "Regional", False, [("2026-01-09", "2026-02-27"), ("2027-01-08", "2027-02-26")]),
+    "s_deccan": ("Deccan Heist", "action", "Telugu", "Regional", False, [("2025-06-13", "2025-08-01"), ("2026-09-04", "2026-10-23"), ("2027-03-05", "2027-04-23")]),
+    "s_chawl": ("Chawl Diaries", "comedy", "Marathi", "Regional", False, [("2025-02-14", "2025-04-04"), ("2026-04-10", "2026-05-29"), ("2027-01-15", "2027-03-05")]),
+    "s_coast": ("Coastline Murders", "thriller", "Malayalam", "Regional", False, [("2025-07-04", "2025-08-22"), ("2026-12-04", "2027-01-22")]),
+}
+
+# New film releases. A film's window is how long it counts as new; it never "ends".
+FILMS = {
+    "f_hanuman": ("Hanuman Ansh", "drama", "Hindi", [("2026-11-13", "2027-01-31")]),
+    "f_anbil": ("Anbil Avan", "drama", "Tamil", [("2026-11-06", "2027-01-15")]),
+    "f_meesaya": ("Meesaya Murukku 2", "comedy", "Tamil", [("2026-10-30", "2027-01-10")]),
+    "f_immortal": ("Immortal", "thriller", "Tamil", [("2026-11-20", "2027-01-31")]),
+    "f_dc": ("DC", "action", "Tamil", [("2026-11-27", "2027-02-07")]),
 }
 
 LIBRARY_GENRES = ["movies", "kids", "documentary"]
@@ -50,17 +73,24 @@ def pick(rng, weights):
 
 
 def content_catalogue():
+    """Rows for dim_content and content_calendar."""
     content, calendar = [], []
-    for cid, (title, sport, windows) in TOURNAMENTS.items():
-        content.append((cid, "tournament", title, "sport", None, sport))
-        calendar += [(f"{cid}_{i}", cid, cfg.day(a), cfg.day(b), 1) for i, (a, b) in enumerate(windows)]
-    for cid, (title, genre, language, windows) in SERIES.items():
-        content.append((cid, "series", title, genre, language, None))
-        calendar += [(f"{cid}_{i}", cid, cfg.day(a), cfg.day(b), 1) for i, (a, b) in enumerate(windows)]
+
+    def add(cid, kind, title, genre, language, sport, collection, featured, windows):
+        content.append((cid, kind, title, genre, language, sport, collection, int(featured)))
+        calendar.extend((f"{cid}_{i}", cid, cfg.day(a), cfg.day(b), 1) for i, (a, b) in enumerate(windows))
+
+    for cid, (title, sport, featured, windows) in TOURNAMENTS.items():
+        add(cid, "tournament", title, "sport", None, sport, "Sports", featured, windows)
+    for cid, (title, genre, language, collection, featured, windows) in SERIES.items():
+        add(cid, "series", title, genre, language, None, collection, featured, windows)
+    for cid, (title, genre, language, windows) in FILMS.items():
+        add(cid, "film", title, genre, language, None, "New releases", True, windows)
     for language in LANGUAGES:
         for genre in LIBRARY_GENRES:
-            cid = f"l_{language.lower()}_{genre}"
-            content.append((cid, "library", f"{language} {genre} library", genre, language, None))
+            add(f"l_{language.lower()}_{genre}", "library", f"{language} {genre} library",
+                genre, language, None, "Library", False, [])
+    add("l_crunchyroll", "library", "Crunchyroll", "anime", None, None, "Library", True, [])
     return content, calendar
 
 
@@ -92,6 +122,7 @@ class Simulator:
         language = pick(rng, LANGUAGES)
         sport = pick(rng, SPORTS)
         local = [c for c, s in SERIES.items() if s[2] in (language, "Hindi")]
+        films = [c for c, f in FILMS.items() if f[2] in (language, "Hindi")]
         person = {
             "user_id": f"u{index:06d}",
             "language": language,
@@ -101,14 +132,14 @@ class Simulator:
             "engagement": rng.lognormvariate(math.log(210), 0.8),
             "network": rng.betavariate(1.2, 40),
             "tournaments": [c for c, t in TOURNAMENTS.items() if t[1] == sport],
-            "series": rng.sample(local, 2),
+            "series": rng.sample(local, 2) + [rng.choice(films)],
         }
         owner = pick(rng, {"direct": 75, "prime_video": 8, "telco": 12, "aggregator": 5})
         live_now = [c for c in person["tournaments"] if self.live(c, signup)]
         if live_now and rng.random() < person["sports"] + 0.2:
             acquired = rng.choice(live_now)
         else:
-            acquired = rng.choice(person["series"])
+            acquired = rng.choice(person["series"][:2])  # series, not the film
         adult = 1 if rng.random() > 0.02 else 0
         consent = 1 if rng.random() < 0.82 else 0
         person["targetable"] = bool(adult and consent)
@@ -202,6 +233,8 @@ class Simulator:
                         content, is_live = rng.choice(live_sport), 1
                     elif live_series and rng.random() < 0.7:
                         content, is_live = rng.choice(live_series), 0
+                    elif rng.random() < 0.05:
+                        content, is_live = "l_crunchyroll", 0
                     else:
                         genre = rng.choice(LIBRARY_GENRES)
                         content, is_live = f"l_{person['language'].lower()}_{genre}", 0

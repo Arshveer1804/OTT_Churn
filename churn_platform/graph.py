@@ -78,9 +78,11 @@ def build_catalogue(db):
     windows = {}
     for row in db.execute("SELECT content_id, start_date, end_date, rights_flag FROM content_calendar ORDER BY start_date"):
         windows.setdefault(row[0], []).append([row[1], row[2], row[3]])
-    for row in db.execute("SELECT content_id, type, title, genre, language, sport FROM dim_content"):
-        cid, kind, title, genre, language, sport = tuple(row)
-        node = graph.add_node(f"content:{cid}", title, kind=kind, windows=windows.get(cid, []))
+    for row in db.execute("""SELECT content_id, type, title, genre, language, sport, collection, featured
+            FROM dim_content"""):
+        cid, kind, title, genre, language, sport, collection, featured = tuple(row)
+        node = graph.add_node(f"content:{cid}", title, kind=kind, windows=windows.get(cid, []),
+                              collection=collection, featured=bool(featured))
         for node_type, value, relation in (
                 ("genre", genre, "HAS_GENRE"), ("language", language, "IN_LANGUAGE"), ("sport", sport, "IS_SPORT")):
             if value:
@@ -97,7 +99,7 @@ def followed_ending(graph, shares, as_of):
     """
     found = []
     for content_id, share in shares.items():
-        if share < FOLLOW_SHARE:
+        if share < FOLLOW_SHARE or graph.nodes[content_id]["props"]["kind"] == "film":
             continue
         for start, end, _ in graph.nodes[content_id]["props"]["windows"]:
             days = end - as_of

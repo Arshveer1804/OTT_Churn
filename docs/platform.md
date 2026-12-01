@@ -49,6 +49,20 @@ It is an in-memory property graph stored in two SQLite tables. A graph database
 would be worth considering if the graph outgrows memory or several services need
 to query it.
 
+## Content catalogue
+
+| Source | Titles | What is assumed |
+|---|---|---|
+| Featured: listed on the Sony LIV public home page, 1 December 2026 | Sports, originals, TV shows, new releases and the Crunchyroll category | Genre, language, run dates and all viewing |
+| Invented | Other tournaments and regional series | Everything |
+
+The list is a one-time, signed-out snapshot, typed into `synthetic.py`. Nothing
+fetches it again, and it is not a popularity ranking. No logo or artwork is used.
+This project is not affiliated with or endorsed by Sony LIV.
+
+Films never count as "ending". The dates drive content-ending flags and next-title
+suggestions, so replace them with a confirmed schedule before relying on either.
+
 ## What is covered
 
 | Spec area | Status |

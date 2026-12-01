@@ -3,9 +3,13 @@
 Churn prediction and retention platform for a streaming subscription service,
 built around a knowledge graph.
 
-> **All data here is synthetic.** The patterns come from assumptions written into
-> the generators, so they are useful for building and testing the workflow but
-> say nothing about real subscribers.
+> **All subscribers, viewing and results here are synthetic.** The patterns come
+> from assumptions written into the generators, so they are useful for building
+> and testing the workflow but say nothing about real subscribers.
+>
+> Unofficial prototype, not affiliated with or endorsed by Sony LIV. Some title
+> names come from its public home page; see
+> [the content catalogue](docs/platform.md#content-catalogue).
 
 ## Platform quick start
 

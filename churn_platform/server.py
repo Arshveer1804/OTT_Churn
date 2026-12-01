@@ -88,7 +88,9 @@ class Platform:
                             for e in self.graph.in_edges(node["id"], "WATCHED"))
             start, end = min(live)
             items.append({"id": node["id"], "title": node["label"], "kind": node["props"]["kind"],
-                          "starts": cfg.iso(start), "ends": cfg.iso(end), "followers": followers})
+                          "collection": node["props"]["collection"], "featured": node["props"]["featured"],
+                          "on_air": start <= self.as_of, "starts": cfg.iso(start), "ends": cfg.iso(end),
+                          "followers": followers})
         return sorted(items, key=lambda item: -item["followers"])
 
     def exposure(self, content_id):

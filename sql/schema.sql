@@ -3,7 +3,9 @@ CREATE TABLE dim_plan (plan_id TEXT PRIMARY KEY, name TEXT, price REAL, period_d
 CREATE TABLE dim_account (
   user_id TEXT PRIMARY KEY, signup_date INTEGER, region TEXT, language_pref TEXT,
   acquisition_content TEXT, billing_owner TEXT, adult_flag INTEGER, consent_marketing INTEGER);
-CREATE TABLE dim_content (content_id TEXT PRIMARY KEY, type TEXT, title TEXT, genre TEXT, language TEXT, sport TEXT);
+CREATE TABLE dim_content (
+  content_id TEXT PRIMARY KEY, type TEXT, title TEXT, genre TEXT, language TEXT, sport TEXT,
+  collection TEXT, featured INTEGER);
 CREATE TABLE content_calendar (event_id TEXT PRIMARY KEY, content_id TEXT, start_date INTEGER, end_date INTEGER, rights_flag INTEGER);
 CREATE TABLE subscription_period (
   period_id TEXT PRIMARY KEY, user_id TEXT, plan_id TEXT, start_date INTEGER, end_date INTEGER,

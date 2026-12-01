@@ -89,7 +89,7 @@ class PlatformTest(unittest.TestCase):
             self.assertEqual(relations, {"SUBSCRIBES_TO", "PAYS_WITH", "BILLED_BY"})
 
     def test_pages_and_api(self):
-        self.assertIn(b"Synthetic data", self.get("/"))
+        self.assertIn(b"All subscribers, viewing and results are made up", self.get("/"))
         user = next(iter(self.platform.scores))
         content = json.loads(self.get("/api/content"))[0]["id"]
         for path in ("/api/overview", "/api/accounts", "/api/models", "/api/experiments",

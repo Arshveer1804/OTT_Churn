@@ -3,25 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Churn Knowledge Platform</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Churn Knowledge Platform</h1>
-      <p id="run" class="muted"></p>
-    </div>
+  <aside>
+    <p class="brand">Churn<span>Graph</span></p>
     <nav>
       <a href="#overview">Overview</a>
       <a href="#accounts">Accounts</a>
       <a href="#content">Content impact</a>
       <a href="#models">Models and tests</a>
     </nav>
-  </header>
-  <p class="notice">Synthetic data. All subscribers, titles and tournaments are made up, so nothing here describes a real service.</p>
-  <main id="view" aria-live="polite"></main>
+  </aside>
+  <div class="page">
+    <header>
+      <h1>Churn Knowledge Platform</h1>
+      <p id="run" class="muted"></p>
+    </header>
+    <p class="notice">Unofficial prototype, not affiliated with or endorsed by Sony LIV. Titles tagged “Featured” were listed on its public home page on 1 December 2026; their genres, languages and dates here are assumptions. Other titles are invented. All subscribers, viewing and results are made up.</p>
+    <main id="view" aria-live="polite"></main>
+  </div>
   <div id="tip" role="tooltip" hidden></div>
   <script src="/app.js"></script>
 </body>

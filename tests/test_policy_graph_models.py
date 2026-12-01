@@ -86,25 +86,29 @@ class GraphTest(unittest.TestCase):
         cls.db.close()
 
     def test_followed_title_ending(self):
-        shares = {"content:t_winter": 0.8, "content:s_question": 0.1}
+        shares = {"content:t_nz_tour": 0.8, "content:s_kbc": 0.1}
         found = graph.followed_ending(self.catalogue, shares, cfg.day("2026-12-01"))
-        self.assertEqual(found, [("content:t_winter", 13)])
+        self.assertEqual(found, [("content:t_nz_tour", 13)])
 
     def test_bridge_is_on_air_and_not_the_ending_title(self):
-        shares = {"content:t_winter": 0.9}
+        shares = {"content:t_nz_tour": 0.9}
         bridge = graph.content_bridge(self.catalogue, shares, "Hindi", cfg.day("2026-12-01"))
         self.assertIsNotNone(bridge)
-        self.assertNotEqual(bridge["content_id"], "content:t_winter")
+        self.assertNotEqual(bridge["content_id"], "content:t_nz_tour")
         self.assertGreaterEqual(cfg.day(bridge["ends"]), cfg.day("2026-12-31"))
         self.assertIn(bridge["content_id"], bridge["path"])
 
     def test_no_bridge_when_nothing_relevant_keeps_running(self):
-        # A Tamil cricket-only viewer: the tour ends and no matching title runs long enough.
-        shares = {"content:t_winter": 0.9}
-        self.assertIsNone(graph.content_bridge(self.catalogue, shares, "Tamil", cfg.day("2026-12-01")))
+        # A Telugu cricket-only viewer: the tour ends and no matching title runs long enough.
+        shares = {"content:t_nz_tour": 0.9}
+        self.assertIsNone(graph.content_bridge(self.catalogue, shares, "Telugu", cfg.day("2026-12-01")))
+
+    def test_new_film_never_counts_as_ending(self):
+        as_of = cfg.day("2027-01-05")  # five days before this film stops counting as new
+        self.assertEqual(graph.followed_ending(self.catalogue, {"content:f_meesaya": 0.9}, as_of), [])
 
     def test_excluded_title_is_never_offered(self):
-        shares = {"content:t_winter": 0.9}
+        shares = {"content:t_nz_tour": 0.9}
         as_of = cfg.day("2026-12-01")
         first = graph.content_bridge(self.catalogue, shares, "Hindi", as_of)["content_id"]
         second = graph.content_bridge(self.catalogue, shares, "Hindi", as_of, exclude=(first,))

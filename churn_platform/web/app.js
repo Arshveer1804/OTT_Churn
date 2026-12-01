@@ -185,12 +185,40 @@ function graphChart(graph) {
 }
 
 // ---------- pages ----------
+const badge = (featured) => h("span", { class: featured ? "badge" : "badge plain" }, featured ? "Featured" : "Invented");
+const COLLECTIONS = ["Sports", "Originals", "TV shows", "New releases", "Regional"];
+
+function rails(items, selected) {
+  return COLLECTIONS.map((name) => {
+    const members = items.filter((i) => i.collection === name);
+    return members.length > 0 && card(name, null, h("div", { class: "rail" }, members.map((i) =>
+      h("a", { class: "poster", href: `#content/${i.id}`, "aria-current": i.id === selected ? "true" : null },
+        badge(i.featured), h("strong", {}, i.title),
+        h("span", {}, `${i.followers} followers`, h("br"), i.on_air ? `On air to ${i.ends}` : `Starts ${i.starts}`)))));
+  });
+}
+
+async function hero() {
+  const items = await api("/api/content");
+  const live = items.filter((i) => i.featured && i.on_air && i.kind === "tournament" && i.followers > 0)
+    .sort((a, b) => a.ends.localeCompare(b.ends));
+  if (!live.length) return null;
+  const next = live[0];
+  const impact = await api(`/api/exposure/${encodeURIComponent(next.id)}`);
+  return h("section", { class: "hero" },
+    h("span", { class: "eyebrow" }, `Ending soonest · ${next.ends} (assumed date)`),
+    h("h2", {}, next.title),
+    h("p", { class: "muted" }, `${impact.accounts} followers · ${impact.high_risk} flagged at risk · ${impact.no_alternative} with no next title found`),
+    h("a", { class: "button", href: `#content/${next.id}` }, "See who is affected ›"));
+}
+
 const accountLink = (id) => h("a", { href: `#account/${id}` }, id);
 const reasonTags = (ids) => (ids.length ? ids.map((r) => h("span", { class: "tag" }, reasonLabel(r))) : "–");
 
 async function overviewPage() {
   const c = overview.counts, graph = overview.graph;
   return [
+    await hero(),
     tiles([["Active subscribers", c.active], ["Risk-scored (direct, due in 30 days)", c.scored],
       ["Flagged at risk", c.flagged], ["Cancel pending", c.cancel_pending], ["Actions in treatment arm", c.to_execute]]),
     card("Renewal loss by snapshot month", "Share of periods due in the next 30 days that were lost.", lossChart(overview.losses.by_month)),
@@ -270,10 +298,9 @@ async function contentPage(id) {
   const selected = id || items[0].id;
   const impact = await api(`/api/exposure/${encodeURIComponent(selected)}`);
   return [
-    card("Titles on air or upcoming", "Followers are accounts giving a title at least 20% of recent viewing. Select one.",
-      table(["Title", "Type", "Window", "Followers"], items.map((i) => [
-        h("a", { href: `#content/${i.id}`, "aria-current": i.id === selected ? "true" : null }, i.title),
-        i.kind, `${i.starts} to ${i.ends}`, i.followers]))),
+    h("p", { class: "muted" }, "Select a title. Followers are accounts giving it at least 20% of recent viewing. Dates are assumptions."),
+    rails(items, selected),
+    h("div", { id: "impact" }),
     card(`If ${impact.title} ended or lost rights`, "What its followers would have left, based on current graph links.",
       tiles([["Followers", impact.accounts], ["Followers flagged at risk", impact.high_risk], ["No alternative found", impact.no_alternative]])),
     h("div", { class: "row" },
@@ -282,6 +309,10 @@ async function contentPage(id) {
         impact.top_accounts.length ? table(["Account", "Voluntary risk", "Share of viewing", "Alternative"],
           impact.top_accounts.map((a) => [accountLink(a.user_id), pct(a.p_voluntary), pct(a.share, 0), a.alternative || "None"]))
           : h("p", { class: "muted" }, "None."))),
+    h("details", {}, h("summary", {}, "All titles as a table"),
+      table(["Title", "Source", "Type", "Window", "Followers"], items.map((i) => [
+        h("a", { href: `#content/${i.id}` }, i.title), i.featured ? "Featured" : "Invented",
+        i.kind, `${i.starts} to ${i.ends}`, i.followers]))),
   ];
 }
 
@@ -321,8 +352,9 @@ async function route() {
       content: () => contentPage(id), models: modelsPage,
     };
     const content = await (pages[page] || overviewPage)();
-    view.replaceChildren(...content.flat());
-    window.scrollTo(0, 0);
+    view.replaceChildren(...content.flat(Infinity).filter(Boolean));
+    if (page === "content" && id) document.getElementById("impact")?.scrollIntoView();
+    else window.scrollTo(0, 0);
   } catch (error) {
     view.replaceChildren(card("Could not load this page", error.message));
   }

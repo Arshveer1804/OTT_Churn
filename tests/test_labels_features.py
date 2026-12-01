@@ -68,14 +68,14 @@ class PointInTimeTest(unittest.TestCase):
         content, calendar = synthetic.content_catalogue()
         synthetic.insert(db, "dim_content", content)
         synthetic.insert(db, "content_calendar", calendar)
-        db.execute("INSERT INTO dim_account VALUES ('a',?,'North','Hindi','s_ledger','direct',1,1)", (SNAPSHOT - 40,))
+        db.execute("INSERT INTO dim_account VALUES ('a',?,'North','Hindi','s_maharani','direct',1,1)", (SNAPSHOT - 40,))
         db.execute("INSERT INTO subscription_period VALUES ('p','a','premium_monthly',?,?,399,0,'direct','card',1)",
                    (SNAPSHOT - 20, END))
         plays = [("a", SNAPSHOT - 3, "t_monsoon", 60, 1, 1, 0, SNAPSHOT - 3)]
         if extra_future:
             plays += [
-                ("a", SNAPSHOT + 1, "s_ledger", 500, 0, 50, 1, SNAPSHOT + 1),  # happens later
-                ("a", SNAPSHOT - 2, "s_ledger", 500, 0, 50, 1, SNAPSHOT + 2),  # arrives later
+                ("a", SNAPSHOT + 1, "s_maharani", 500, 0, 50, 1, SNAPSHOT + 1),  # happens later
+                ("a", SNAPSHOT - 2, "s_maharani", 500, 0, 50, 1, SNAPSHOT + 2),  # arrives later
             ]
             db.execute("INSERT INTO subscription_event VALUES ('a',?,'payment_failed',?)", (SNAPSHOT + 1,) * 2)
             db.execute("INSERT INTO subscription_event VALUES ('a',?,'payment_failed',?)", (SNAPSHOT - 1, SNAPSHOT + 3))
