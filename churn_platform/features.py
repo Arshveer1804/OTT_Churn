@@ -12,6 +12,9 @@ FEATURES = [
     "tickets_30d", "open_ticket", "followed_ending", "followed_ended", "no_bridge",
 ]
 
+# Features that exist only because the content graph is walked.
+GRAPH_FEATURES = ["followed_ending", "followed_ended", "no_bridge"]
+
 
 class History:
     """Per-user rows held in memory, sorted by date."""

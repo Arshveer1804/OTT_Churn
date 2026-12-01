@@ -42,6 +42,12 @@ The graph does three jobs:
 3. **Impact analysis.** For a title: who follows it, who is at high risk, and
    what they have left if it ends or its rights are lost.
 
+**Does it improve prediction?** The "Models and tests" page compares the model
+with and without the features in `features.GRAPH_FEATURES`, with a bootstrap
+interval for the difference. Check it before claiming any lift from the graph.
+Better accuracy would still not show more retained revenue; that needs a
+randomized test.
+
 Reasons, signals, actions and constraints live in `config/ontology.json`. Adding
 a signal also needs its detection rule in `features.active_signals`.
 
@@ -72,7 +78,7 @@ suggestions, so replace them with a confirmed schedule before relying on either.
 | Data points (5) | A subset of the P0 list |
 | Data model (6) and quality gates | Simplified tables, no attribute history; 5 gates |
 | Models (7) | M0 and M1 only |
-| Evaluation (8) | PR-AUC, ROC-AUC, Brier, calibration, top-decile lift, release gates |
+| Evaluation (8) | PR-AUC, ROC-AUC, Brier, calibration, top-decile lift, release gates; M1 with and without graph features |
 | Decisioning (9) | Holdout, campaign control, consent, weekly message limit; value left null |
 | Playbooks (10) | One action per account; nothing is sent |
 | Experiments (12) | Analysis of a randomized test with planted effects |

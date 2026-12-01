@@ -88,6 +88,15 @@ class PlatformTest(unittest.TestCase):
             relations = {e["relation"] for e in self.platform.graph.out_edges(f"account:{score['user_id']}")}
             self.assertEqual(relations, {"SUBSCRIBES_TO", "PAYS_WITH", "BILLED_BY"})
 
+    def test_backtest_compares_models_with_and_without_the_graph(self):
+        report = json.loads(self.get("/api/models"))
+        for result in report["targets"].values():
+            rows = result["graph_comparison"]
+            self.assertEqual([r["window"] for r in rows], list(result["windows"]))
+            for row in rows:
+                self.assertAlmostEqual(row["difference"], row["with_graph"] - row["without_graph"])
+                self.assertLessEqual(row["low"], row["high"])
+
     def test_pages_and_api(self):
         self.assertIn(b"All subscribers, viewing and results are made up", self.get("/"))
         user = next(iter(self.platform.scores))

@@ -329,7 +329,16 @@ async function modelsPage() {
       w.segments.map((g) => [name, g.segment, g.rows, pct(g.predicted), pct(g.actual)]))),
     h("h2", {}, "Release gates"),
     table(["Gate", "Result"], result.gates.map((g) => [g.name, g.passed ? "✓ Pass" : "✕ Not met"]))));
+  const signed = (v) => (v > 0 ? "+" : "") + num(v);
+  const comparison = card("Do graph features improve prediction?",
+    `The same logistic model trained with and without ${report.graph_features.map(words).join(", ")}, tested on the same later periods. `
+    + "A difference counts only if its 95% interval stays on one side of zero. This measures offline accuracy on synthetic data, not retained revenue.",
+    table(["Loss type", "Window", "PR-AUC with graph", "PR-AUC without", "Difference", "95% interval", "Top-decile lift with / without", "Verdict"],
+      Object.entries(report.targets).flatMap(([target, result]) => result.graph_comparison.map((c) => [
+        target, c.window, num(c.with_graph), num(c.without_graph), signed(c.difference),
+        `${signed(c.low)} to ${signed(c.high)}`, `${num(c.lift_with, 2)} / ${num(c.lift_without, 2)}`, c.verdict]))));
   return [
+    comparison,
     card("Randomized content-bridge test (synthetic history)",
       "Treatment minus control loss rate, with 95% intervals. The effects were planted in the generator.",
       effectChart(experiments),

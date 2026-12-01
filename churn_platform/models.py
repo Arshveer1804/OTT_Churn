@@ -16,14 +16,15 @@ def rules_score(target, f):
 
 
 class Logistic:
-    def __init__(self, l2=1e-3, epochs=14, rate=0.03, batch=128, seed=7):
+    def __init__(self, l2=1e-3, epochs=14, rate=0.03, batch=128, seed=7, features=None):
         self.l2, self.epochs, self.rate, self.batch, self.seed = l2, epochs, rate, batch, seed
+        self.features = list(features or FEATURES)
 
     def fit(self, rows, y):
-        n, k = len(rows), len(FEATURES)
+        n, k = len(rows), len(self.features)
         if n == 0 or len(set(y)) < 2:
             raise ValueError("Training data needs rows from both classes")
-        raw = [[row[name] for name in FEATURES] for row in rows]
+        raw = [[row[name] for name in self.features] for row in rows]
         self.mean = [sum(col) / n for col in zip(*raw)]
         self.std = [math.sqrt(sum((v - m) ** 2 for v in col) / n) or 1.0
                     for col, m in zip(zip(*raw), self.mean)]
@@ -55,7 +56,7 @@ class Logistic:
     def contributions(self, row):
         """Log-odds added by each feature relative to the training average."""
         return {name: w * (row[name] - m) / s
-                for name, w, m, s in zip(FEATURES, self.weights, self.mean, self.std)}
+                for name, w, m, s in zip(self.features, self.weights, self.mean, self.std)}
 
     def predict(self, row):
         return _sigmoid(self.bias + sum(self.contributions(row).values()))
@@ -126,3 +127,29 @@ def evaluate(y, scores, probabilities=True):
             {"predicted": sum(p for p, _ in b) / len(b), "actual": sum(t for _, t in b) / len(b)}
             for b in bins if b]
     return result
+
+
+def compare_pr_auc(y, first, second, groups, samples=300, seed=11):
+    """PR-AUC of `first` minus `second` on the same rows, with a 95% interval.
+
+    The bootstrap resamples whole groups (accounts), because one account can
+    contribute several rows.
+    """
+    members = {}
+    for index, group in enumerate(groups):
+        members.setdefault(group, []).append(index)
+    clusters = list(members.values())
+    rng = random.Random(seed)
+    differences = []
+    for _ in range(samples):
+        rows = [i for cluster in rng.choices(clusters, k=len(clusters)) for i in cluster]
+        labels = [y[i] for i in rows]
+        if any(labels):
+            differences.append(average_precision(labels, [first[i] for i in rows])
+                               - average_precision(labels, [second[i] for i in rows]))
+    differences.sort()
+    low = differences[int(0.025 * (len(differences) - 1))]
+    high = differences[int(round(0.975 * (len(differences) - 1)))]
+    return {"difference": average_precision(y, first) - average_precision(y, second),
+            "low": low, "high": high,
+            "verdict": "graph helps" if low > 0 else "graph hurts" if high < 0 else "no clear difference"}

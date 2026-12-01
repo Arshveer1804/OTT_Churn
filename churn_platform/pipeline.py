@@ -40,11 +40,13 @@ def backtest(rows, config):
     direct = [r for r in rows if "features" in r]
     train = [r for r in direct if r["snapshot"] <= train_end]
 
-    report = {"train_rows": len(train), "targets": {}}
+    report = {"train_rows": len(train), "graph_features": ft.GRAPH_FEATURES, "targets": {}}
     for target in models.TARGETS:
         model = models.Logistic().fit([r["features"] for r in train],
                                       [int(r["outcome"] == target) for r in train])
-        result = {"windows": {}}
+        plain = models.Logistic(features=[f for f in ft.FEATURES if f not in ft.GRAPH_FEATURES]).fit(
+            [r["features"] for r in train], [int(r["outcome"] == target) for r in train])
+        result = {"windows": {}, "graph_comparison": []}
         for name, (low, high) in windows.items():
             test = [r for r in direct if low <= r["snapshot"] <= high]
             if not test:
@@ -63,6 +65,14 @@ def backtest(rows, config):
             result["windows"][name] = {
                 "M0": models.evaluate(y, [models.rules_score(target, r["features"]) for r in test], False),
                 "M1": models.evaluate(y, predicted), "segments": segments}
+            without = [plain.predict(r["features"]) for r in test]
+            reduced = models.evaluate(y, without)
+            result["graph_comparison"].append(dict(
+                window=name, with_graph=result["windows"][name]["M1"]["pr_auc"],
+                without_graph=reduced["pr_auc"],
+                lift_with=result["windows"][name]["M1"]["top_decile_lift"],
+                lift_without=reduced["top_decile_lift"],
+                **models.compare_pr_auc(y, predicted, without, [r["user_id"] for r in test])))
         result["gates"] = release_gates(result["windows"])
         report["targets"][target] = result
     return report

@@ -163,6 +163,28 @@ class MetricAndModelTest(unittest.TestCase):
         self.assertEqual(strongest[1], "dormant")
         self.assertGreater(strongest[0], 0)
 
+    def test_feature_subset_ignores_the_rest(self):
+        rng = random.Random(5)
+        rows = [{name: rng.random() for name in features.FEATURES} for _ in range(300)]
+        y = [int(r["dormant"] > 0.5) for r in rows]
+        kept = [f for f in features.FEATURES if f not in features.GRAPH_FEATURES]
+        model = models.Logistic(epochs=3, features=kept).fit(rows, y)
+        changed = dict(rows[0], **{name: 99 for name in features.GRAPH_FEATURES})
+        self.assertEqual(model.predict(rows[0]), model.predict(changed))
+        self.assertEqual(list(model.contributions(rows[0])), kept)
+
+    def test_comparison_verdicts(self):
+        y = [1, 0, 0, 0] * 100
+        good = [0.9 if label else 0.1 for label in y]
+        flat = [0.5] * len(y)
+        groups = list(range(len(y)))
+        better = models.compare_pr_auc(y, good, flat, groups, samples=50)
+        self.assertEqual(better["verdict"], "graph helps")
+        self.assertAlmostEqual(better["difference"], 0.75)
+        self.assertEqual(models.compare_pr_auc(y, flat, good, groups, samples=50)["verdict"], "graph hurts")
+        same = models.compare_pr_auc(y, good, good, groups, samples=50)
+        self.assertEqual((same["difference"], same["verdict"]), (0, "no clear difference"))
+
     def test_one_class_is_rejected(self):
         with self.assertRaises(ValueError):
             models.Logistic().fit([{name: 0 for name in features.FEATURES}], [0])
