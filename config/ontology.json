@@ -1,0 +1,47 @@
+{
+  "reasons": {
+    "payment": "Payment risk",
+    "onboarding": "Weak onboarding",
+    "disengagement": "Viewing decline",
+    "content_ended": "Followed content ending",
+    "price": "Price sensitivity",
+    "quality": "Playback quality",
+    "support": "Unresolved support",
+    "billing_context": "Billing setup (context, not directly actionable)"
+  },
+  "signals": {
+    "recent_payment_failure": {"label": "Payment failed in last 90 days", "reason": "payment", "features": ["pay_failures_90d"]},
+    "new_low_start": {"label": "First period, little watched in week 1", "reason": "onboarding", "features": ["first_period", "first_week_hours"]},
+    "dormant": {"label": "No recent play", "reason": "disengagement", "features": ["days_since_play", "dormant"]},
+    "viewing_drop": {"label": "Viewing down against prior weeks", "reason": "disengagement", "features": ["trend_7_vs_28", "hours_7", "hours_30", "active_days_30"]},
+    "event_ending": {"label": "Followed tournament or series ending", "reason": "content_ended", "features": ["followed_ending", "followed_ended", "no_bridge", "top_title_share_30", "live_share_30"]},
+    "discounted": {"label": "Joined or renewed on a discount", "reason": "price", "features": ["discounted"]},
+    "poor_playback": {"label": "Rebuffering or start failures", "reason": "quality", "features": ["rebuffer_pct_30", "error_rate_30"]},
+    "open_ticket": {"label": "Recent support ticket", "reason": "support", "features": ["tickets_30d", "open_ticket"]},
+    "billing_setup": {"label": "Plan, mandate and tenure", "reason": "billing_context", "features": ["annual", "mandate_upi", "mandate_card", "mandate_app_store", "auto_renew", "renewal_number", "prior_lapses", "days_to_renewal"]}
+  },
+  "actions": {
+    "payment_fix_link": {"label": "Send one-tap payment fix link", "kind": "message", "reason": "payment", "priority": 1},
+    "fix_quality_first": {"label": "Fix playback and apologise; no sales message", "kind": "service", "reason": "quality", "priority": 2},
+    "resolve_ticket": {"label": "Route to support to resolve", "kind": "service", "reason": "support", "priority": 3},
+    "activation_deeplink": {"label": "Deep link to the title that drove sign-up", "kind": "message", "reason": "onboarding", "priority": 4},
+    "content_bridge": {"label": "Recommend the next relevant fixture or title", "kind": "message", "reason": "content_ended", "priority": 5},
+    "content_reminder": {"label": "Personalised content reminder, no discount", "kind": "message", "reason": "disengagement", "priority": 6},
+    "plan_review": {"label": "Discount offer (blocked until phase 3 sign-off)", "kind": "offer", "reason": "price", "priority": 7},
+    "save_flow": {"label": "Cancel flow: one relevant option, cancel stays one step away", "kind": "in_flow", "reason": null, "priority": 0}
+  },
+  "constraints": {
+    "global_holdout": "Global holdout is never targeted",
+    "consent": "Marketing consent required; opt-outs respected",
+    "adults_only": "No behavioural targeting of child profiles",
+    "contact_limit": "At most 2 retention messages per 7 days",
+    "no_open_complaint": "Suppressed during an open billing complaint",
+    "no_discounts": "No discounts until phase 3 sign-off"
+  },
+  "metrics": {
+    "incremental_net_revenue": "Incremental net revenue vs holdout",
+    "voluntary_loss": "Voluntary renewal-loss rate",
+    "involuntary_loss": "Involuntary renewal-loss rate",
+    "opt_outs": "Opt-outs (guardrail)"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "dataset": {"seed": 42, "accounts": 12000, "start": "2024-12-01", "data_through": "2026-11-30"},
+  "definition": {"version": "churn-v1", "horizon_days": 30, "grace_days": 30},
+  "backtest": {
+    "first_snapshot": "2025-03-01",
+    "train_end": "2026-02-28",
+    "windows": {"A": ["2026-05-01", "2026-07-14"], "B": ["2026-07-15", "2026-10-01"]}
+  },
+  "holdout": {"salt": "ott-churn-2026", "global_fraction": 0.10, "campaign_control_fraction": 0.50},
+  "contact_policy": {"max_messages_per_7_days": 2, "min_days_between_offers": 90, "discounts_enabled": false},
+  "payment": {"max_attempts": 4},
+  "thresholds": {"p_voluntary": 0.30, "p_involuntary": 0.045, "bridge_share": 0.35},
+  "versions": {"model": "m1-0.1.0", "policy": "p0-0.1.0"}
+}

@@ -1,0 +1,8 @@
+{
+  "_note": "Development placeholders based on third-party public listings. Confirm against billing before any real use.",
+  "plans": [
+    {"plan_id": "premium_monthly", "name": "Premium monthly", "price": 399, "period_days": 30},
+    {"plan_id": "premium_annual", "name": "Premium annual", "price": 1499, "period_days": 365},
+    {"plan_id": "mobile_annual", "name": "Mobile only annual", "price": 699, "period_days": 365}
+  ]
+}

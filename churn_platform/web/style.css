@@ -1,0 +1,62 @@
+:root {
+  --page: #f4f3f0; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e1e0d9;
+  --series-1: #2a78d6; --series-2: #eb6834; --bad: #e34948; --neutral: #8b8a85;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #111110; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --grid: #2c2c2a;
+    --series-1: #3987e5; --series-2: #d95926; --bad: #e66767; --neutral: #8b8a85;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: end; padding: 20px 24px 8px; }
+h1 { margin: 0; font-size: 20px; }
+h2 { margin: 0 0 4px; font-size: 15px; }
+p { margin: 4px 0 10px; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav a { padding: 6px 12px; border-radius: 6px; color: var(--ink-2); text-decoration: none; }
+nav a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--grid); }
+a { color: var(--series-1); }
+.notice { margin: 0 24px; padding: 8px 12px; border: 1px solid var(--grid); border-left: 4px solid var(--series-2); border-radius: 6px; color: var(--ink-2); }
+main { padding: 16px 24px 40px; display: grid; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; padding: 16px; min-width: 0; }
+.row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.tile b { display: block; font-size: 26px; font-weight: 600; }
+.muted, .tile span, th { color: var(--ink-2); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-weight: 500; }
+.nowrap { white-space: nowrap; }
+.bar-row { display: grid; grid-template-columns: minmax(120px, 36%) 1fr 56px; gap: 10px; align-items: center; margin: 6px 0; }
+.bar { height: 14px; border-radius: 0 4px 4px 0; background: var(--series-1); min-width: 2px; }
+.bar-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 16px; color: var(--ink-2); margin-bottom: 6px; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.k1 { background: var(--series-1); } .k2 { background: var(--series-2); }
+svg { display: block; width: 100%; height: auto; }
+svg text { fill: var(--ink-2); font-size: 11px; }
+.s1 { fill: var(--series-1); } .s2 { fill: var(--series-2); }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.hit { fill: transparent; }
+.ci { stroke-width: 2; }
+.good { stroke: var(--series-1); fill: var(--series-1); }
+.harm { stroke: var(--bad); fill: var(--bad); }
+.flat { stroke: var(--neutral); fill: var(--neutral); }
+.graph { min-width: 1000px; }
+.graph .edge { fill: none; stroke: var(--neutral); stroke-width: 1; opacity: .45; }
+.graph .edge.on { stroke: var(--series-1); stroke-width: 2; opacity: 1; }
+.graph .edge.off { opacity: .08; }
+.graph rect { fill: var(--surface); stroke: var(--neutral); stroke-width: 1; }
+.graph .root rect { stroke: var(--series-1); stroke-width: 2; }
+.graph .node { cursor: pointer; outline: none; }
+.graph .node:focus rect, .graph .node:hover rect { stroke: var(--series-1); stroke-width: 2; }
+.graph .node text { fill: var(--ink); }
+.graph .heading { font-weight: 600; fill: var(--ink-2); }
+#tip { position: fixed; z-index: 10; max-width: 280px; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: var(--surface); white-space: pre-line; pointer-events: none; }
+.tag { display: inline-block; padding: 1px 8px; margin: 0 4px 2px 0; border: 1px solid var(--grid); border-radius: 99px; white-space: nowrap; }
+form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+input, select, button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--neutral); border-radius: 6px; padding: 5px 10px; }
+details summary { cursor: pointer; color: var(--ink-2); margin-top: 8px; }

@@ -11,3 +11,6 @@ data/*
 # Secrets and local files
 .env
 .DS_Store
+
+# Built database and scores
+var/

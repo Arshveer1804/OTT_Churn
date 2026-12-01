@@ -1,23 +1,58 @@
 # OTT Churn
 
-Churn analysis for an OTT (streaming) subscription service.
+Churn prediction and retention platform for a streaming subscription service,
+built around a knowledge graph.
 
-> **The data in this repository is synthetic.** The churn patterns come from
-> assumptions written into the generator, so they are useful for building and
-> testing the workflow but say nothing about real subscribers.
+> **All data here is synthetic.** The patterns come from assumptions written into
+> the generators, so they are useful for building and testing the workflow but
+> say nothing about real subscribers.
 
-## Layout
+## Platform quick start
+
+Needs Python 3.9 or later and no extra packages.
+
+```bash
+python3 -m churn_platform build
+```
+
+```bash
+python3 -m churn_platform serve
+```
+
+Then open <http://127.0.0.1:8765>. `build` recreates the database in `var/`
+from scratch. Run `build` again before `serve` after changing code or config.
+
+| Page | Shows |
+|---|---|
+| Overview | Loss rates, reasons, actions, data quality gates, graph size |
+| Accounts | Risk, reasons, recommended action and the graph around one account |
+| Content impact | Who depends on a title and what they have left without it |
+| Models and tests | Backtests, release gates and the randomized test |
+
+The server is read-only, has no sign-in and listens only on your machine.
+
+| Path | Contents |
+|---|---|
+| `churn_platform/` | Generator, labels, features, graph, models, policy, web app |
+| `config/` | Churn definition, plans, thresholds and graph ontology |
+| `sql/` | Warehouse schema and label query |
+| `docs/platform.md` | Design, knowledge graph and what is not built |
+
+## Starter sample
+
+A smaller, separate example with its own 5,000-row CSV. The platform does not
+use it.
+
+### Files
 
 | Path | Contents |
 |---|---|
 | `data/sample/ott_churn_sample.csv` | 5,000 made-up subscribers |
 | `scripts/generate_sample_data.py` | Creates the sample data |
 | `scripts/churn_summary.py` | Prints churn rates by segment |
-| `tests/` | Checks for the two scripts |
+| `tests/` | Checks for these scripts and the platform |
 
-## Usage
-
-Needs Python 3.9 or later and no extra packages.
+### Usage
 
 ```bash
 python3 scripts/churn_summary.py
@@ -31,7 +66,7 @@ python3 scripts/generate_sample_data.py --rows 5000 --seed 42
 python3 -m unittest discover -s tests
 ```
 
-## Data dictionary
+### Data dictionary
 
 Each row is one subscriber at a snapshot date. Features describe the subscriber
 as of that date.
@@ -56,7 +91,7 @@ as of that date.
 | `payment_failures_90d` | Failed payments in the past 90 days (0–3) |
 | `churned` | **Target.** 1 if cancelled in the 30 days after the snapshot |
 
-## How churn is simulated
+### How churn is simulated
 
 Churn is drawn from a logistic model (`churn_score` in the generator).
 
