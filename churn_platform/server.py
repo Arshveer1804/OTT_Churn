@@ -9,7 +9,7 @@ from . import config as cfg
 from . import graph as kg
 from . import insights, warehouse
 
-SCRIPTS = ("ui.js", "charts.js", "graph.js", "story.js", "product.js", "app.js")
+SCRIPTS = ("ui.js", "charts.js", "graph.js", "story.js", "product.js", "cockpit.js", "predict.js", "app.js")
 STATIC = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
@@ -203,6 +203,12 @@ class Platform:
         return {"title": node["label"], "total": len(followers), "flagged": len(flagged),
                 "no_alternative": sum(not f["alternative"] for f in followers), "followers": shown}
 
+    def predict(self):
+        scores = list(self.scores.values())
+        body = insights.predictive(scores, self.ontology, self.as_of)
+        body["signals"] = {k: v["label"] for k, v in self.ontology["signals"].items()}
+        return body
+
     def route(self, path, query):
         """Return the JSON body for an API path, or None if it does not exist."""
         first = lambda key: query.get(key, [None])[0]
@@ -210,6 +216,10 @@ class Platform:
             return self.overview()
         if path == "/api/accounts":
             return self.accounts(first("reason"), first("status"), first("search"))
+        if path == "/api/cockpit":
+            return self.meta["cockpit"]
+        if path == "/api/predict":
+            return self.predict()
         if path == "/api/dashboard":
             return self.dashboard()
         if path == "/api/customers":

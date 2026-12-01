@@ -181,7 +181,7 @@ class Simulator:
 
             ticket = rng.random() < 0.03 + min(0.25, 2 * person["network"])
             if ticket:
-                opened = rng.randint(start, min(end, self.end))
+                opened = rng.randint(start, end)  # kept only if already past
                 if opened <= self.end:
                     resolved = opened + rng.randint(1, 20)
                     self.rows["support_ticket"].append((

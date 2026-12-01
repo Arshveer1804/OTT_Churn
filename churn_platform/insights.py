@@ -112,3 +112,61 @@ def insights(scores, meta, cliff, figures):
             f"At least one release check is not met for: {', '.join(failing)} loss.",
             "Review the evidence page and recalibrate before acting at scale.", "#proof")
     return found
+
+
+def predictive(scores, ontology, as_of):
+    """Forecast, segments, drivers and the signal → reason → next-step flow."""
+    scored = [s for s in scores if s["status"] == "scored"]
+    flagged = [s for s in scored if s["reason_groups"]]
+
+    weeks = []
+    for week in range(5):
+        low, high = as_of + 1 + 7 * week, as_of + 7 * (week + 1)
+        due = [s for s in scored if low <= cfg.day(s["period_end"]) <= high]
+        if due:
+            weeks.append({"from": cfg.iso(low), "due": len(due),
+                          "voluntary": round(sum(s["p_voluntary"] for s in due), 1),
+                          "involuntary": round(sum(s["p_involuntary"] for s in due), 1)})
+
+    cells = {}
+    for s in scored:
+        cells.setdefault((s["plan_id"], s["language"]), []).append(loss_probability(s))
+    heat = [{"plan": plan, "language": language, "accounts": len(values),
+             "risk": sum(values) / len(values)} for (plan, language), values in sorted(cells.items())]
+
+    drivers = {}
+    for s in flagged:
+        for driver in s["drivers"]:
+            if driver["log_odds"] > 0:
+                entry = drivers.setdefault(driver["feature"], [0, 0.0])
+                entry[0] += 1
+                entry[1] += driver["log_odds"]
+    top = sorted(drivers.items(), key=lambda kv: -kv[1][1])[:8]
+
+    first, second = {}, {}
+    for s in flagged:
+        for signal in s["signals"]:
+            reason = ontology["signals"][signal["id"]]["reason"]
+            if reason in s["reason_groups"]:
+                first[(signal["id"], reason)] = first.get((signal["id"], reason), 0) + 1
+        for reason in s["reason_groups"]:
+            key = (reason, s["recommended_action"] or "none")
+            second[key] = second.get(key, 0) + 1
+
+    ranked = sorted(flagged, key=lambda s: (-s["value_at_risk"], s["user_id"]))
+    return {
+        "expected_voluntary": round(sum(s["p_voluntary"] for s in scored)),
+        "expected_involuntary": round(sum(s["p_involuntary"] for s in scored)),
+        "weeks": weeks, "heat": heat,
+        # [probability, value at risk] per renewal, for the targeting explorer.
+        "points": sorted(([round(loss_probability(s), 4), s["value_at_risk"]] for s in scored), reverse=True),
+        "drivers": [{"feature": name, "subscribers": count, "total_log_odds": round(total, 1)}
+                    for name, (count, total) in top],
+        "flow": {"signal_reason": [[a, b, n] for (a, b), n in sorted(first.items())],
+                 "reason_action": [[a, b, n] for (a, b), n in sorted(second.items())]},
+        "feed": [{"user_id": s["user_id"], "p": round(loss_probability(s), 4), "value_at_risk": s["value_at_risk"],
+                  "signals": [x["id"] for x in s["signals"]
+                              if ontology["signals"][x["id"]]["reason"] in s["reason_groups"]],
+                  "reasons": s["reason_groups"], "action": s["recommended_action"] or "none",
+                  "arm": s["experiment_arm"]} for s in ranked[:12]],
+    }

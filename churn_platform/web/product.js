@@ -1,5 +1,5 @@
 "use strict";
-// The product pages: dashboard, live graph, customers, insights and content.
+// The product pages: live graph, customers, insights and content.
 
 const TONES = { urgent: "Act soon", focus: "Opportunity", proof: "Test result", watch: "Watch out" };
 
@@ -15,33 +15,6 @@ function queueTable(customers) {
     customers.map((c) => [accountLink(c.user_id),
       c.status === "cancel_pending" ? h("span", { class: "pill urgent" }, "Cancel pending") : riskMeter(c.p_voluntary),
       rupees(c.value_at_risk), c.period_end, reasonTags(c.reason_groups), actionLabel(c.recommended_action), armPill(c.experiment_arm)]));
-}
-
-async function dashboardPage() {
-  const data = await api("/api/dashboard");
-  const o = state.overview, c = o.counts, m = data.summary, cliff = data.cliff;
-  return [
-    pageHead("Dashboard", "Retention command centre", `Latest batch: data through ${o.run.data_through}. All figures are simulated.`),
-    cliff && h("section", { class: "alert" }, h("div", {}, h("p", { class: "eyebrow" }, `Content cliff in ${daysBetween(o.run.data_through, cliff.ends)} days (assumed date)`),
-      h("h2", {}, cliff.title), h("p", { class: "muted" }, `${whole(cliff.accounts)} followers · ${cliff.high_risk} flagged at risk · ${cliff.no_alternative} with no next title found`)),
-    h("a", { class: "button", href: `#content/${cliff.id}` }, "See who is affected ›")),
-    tiles([["Active subscribers", whole(c.active)], ["Renewals scored", whole(c.scored), "direct billing, due in 30 days"],
-      ["Flagged at risk", whole(c.flagged), `${pct(c.flagged / (c.scored || 1), 0)} of scored`],
-      ["Renewal value at risk", bigRupees(m.value_at_risk), `about ${whole(m.expected_losses)} expected losses`],
-      ["Next steps ready", whole(m.actions_ready), "after holdout and control"]]),
-    row(card("How risk is spread", "Chance of losing the renewal for either reason.",
-      columns({ data: m.risk_bands, parts: (b) => [b.accounts, 0], name: (b) => b.band, format: (v) => whole(Math.round(v)),
-        label: "Renewals by risk band", width: 520, tooltip: (b) => `${b.band}\n${b.accounts} renewals` })),
-    card("Renewals coming up", null, legend(["k1", "Not flagged"], ["k2", "Flagged at risk"]),
-      columns({ data: m.renewal_weeks, parts: (w) => [w.due - w.flagged, w.flagged], name: (w) => w.from.slice(5), format: (v) => whole(Math.round(v)),
-        label: "Renewals due by week", width: 520, tooltip: (w) => `Week from ${w.from}\n${w.due} due\n${w.flagged} flagged` }))),
-    card("Priority queue", "Highest renewal value at risk first.", queueTable(data.priority), h("p", {}, h("a", { href: "#customers" }, "Open the full queue ›"))),
-    row(card("Why subscribers are flagged", "One subscriber can have several reasons.", bars(o.reasons.map(([k, v]) => [reasonLabel(k), v]))),
-      card("Recommended next steps", "Includes control-group subscribers, who receive nothing.", bars(o.actions.map(([k, v]) => [actionLabel(k), v])))),
-    card("Renewal loss over time", "Share of periods due in the following 30 days that were lost.", lossChart(o.losses.by_month)),
-    row(card("Value at risk by plan", null, table(["Plan", "Renewals scored", "Value at risk"], m.plans.map((p) => [planLabel(p.plan), whole(p.accounts), bigRupees(p.value_at_risk)]))),
-      card("Data health", "Scoring stops if any check fails.", table(["Check", "Result", "Detail"], o.gates.map((g) => [g.name, g.passed ? "✓ Pass" : "✕ Fail", g.detail])))),
-  ];
 }
 
 async function graphPage(id) {

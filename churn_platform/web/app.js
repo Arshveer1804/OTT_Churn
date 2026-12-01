@@ -2,11 +2,11 @@
 // Routing and the storyline order.
 
 const STORY = [
-  ["home", "Home"], ["how", "How it works"], ["dashboard", "Dashboard"], ["graph", "Live graph"],
+  ["home", "Home"], ["how", "How it works"], ["cockpit", "Cockpit"], ["predict", "Predictive analytics"], ["graph", "Live graph"],
   ["customers", "At-risk customers"], ["insights", "Insights"], ["content", "Content impact"],
   ["proof", "Evidence"], ["pilot", "Value & pilot"],
 ];
-const ALIASES = { overview: "dashboard", accounts: "customers", account: "customer", models: "proof" };
+const ALIASES = { overview: "cockpit", dashboard: "cockpit", accounts: "customers", account: "customer", models: "proof" };
 let visit = 0, current = "home";
 
 async function route() {
@@ -15,7 +15,7 @@ async function route() {
   let [page = "home", id] = path.split("/");
   page = ALIASES[page] || page || "home";
   const pages = {
-    home: homePage, how: howPage, dashboard: dashboardPage, graph: () => graphPage(id),
+    home: homePage, how: howPage, cockpit: () => cockpitPage(id), predict: predictPage, graph: () => graphPage(id),
     customers: () => customersPage(params), customer: () => customerPage(id), insights: insightsPage,
     content: () => contentPage(id), proof: proofPage, pilot: pilotPage,
   };
@@ -37,6 +37,7 @@ async function route() {
       ? [h("a", { href: `#${following[0]}` }, h("span", {}, "Next in the story"), h("b", {}, `${following[1]} ›`))] : []));
     if (page === "content" && id) document.getElementById("impact").scrollIntoView();
     else window.scrollTo({ top: 0, behavior: "instant" });
+    document.querySelector('nav a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   } catch (error) {
     if (mine === visit) view.replaceChildren(card("Could not load this page", error.message));
   }

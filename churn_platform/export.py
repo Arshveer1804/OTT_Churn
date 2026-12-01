@@ -47,6 +47,8 @@ def export(platform, out):
     queue = platform.customers(limit=None)
     save("overview", platform.overview())
     save("dashboard", dashboard)
+    save("cockpit", platform.meta["cockpit"])
+    save("predict", platform.predict())
     save("tour", tour)
     save("content", platform.content())
     save("customers", queue)  # the browser applies the filters

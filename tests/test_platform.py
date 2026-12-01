@@ -122,12 +122,50 @@ class PlatformTest(unittest.TestCase):
         user = next(iter(self.platform.scores))
         content = json.loads(self.get("/api/content"))[0]["id"]
         for path in ("/api/overview", "/api/accounts", "/api/models", "/api/experiments", "/api/dashboard",
+                     "/api/cockpit", "/api/predict",
                      "/api/customers", "/api/tour", f"/api/account/{user}", f"/api/exposure/{content}",
                      f"/api/network/{content}", "/style.css", *(f"/{name}" for name in server.SCRIPTS)):
             self.assertTrue(self.get(path), path)
         page = self.get("/").decode()
         for name in server.SCRIPTS:
             self.assertIn(f'src="/{name}"', page)
+
+    def test_cockpit_figures_agree_with_the_warehouse(self):
+        cockpit = json.loads(self.get("/api/cockpit"))
+        users, activity, complaints = cockpit["users"], cockpit["activity"], cockpit["complaints"]
+        self.assertEqual(users["current"], len(self.platform.scores))
+        self.assertEqual(users["monthly"][-1]["paying"], users["current"])
+        self.assertIsNone(users["monthly"][-1]["lapsed"])  # grace period has not passed
+        for key in ("by_plan", "by_billing", "by_region", "by_language", "by_tenure"):
+            self.assertEqual(sum(count for _, count in users[key]), users["current"], key)
+        self.assertEqual(activity["adult_subscribers"], users["current"] - users["child_profiles"])
+        self.assertEqual(sum(count for _, count in activity["recency"]), activity["adult_subscribers"])
+        as_of = self.platform.as_of
+        db = warehouse.connect(self.db, read_only=True)
+        viewers, hours = db.execute("""SELECT COUNT(DISTINCT p.user_id), SUM(minutes) / 60 FROM play_session p
+            JOIN dim_account a ON a.user_id = p.user_id WHERE adult_flag = 1 AND play_date > ? AND play_date <= ?""",
+            (as_of - 7, as_of)).fetchone()
+        open_now = db.execute("""SELECT COUNT(*) FROM support_ticket WHERE opened_date <= ?
+            AND (resolved_date IS NULL OR resolved_date > ?)""", (as_of, as_of)).fetchone()[0]
+        db.close()
+        self.assertEqual(activity["weeks"][-1]["viewers"], viewers)
+        self.assertEqual(activity["weeks"][-1]["hours"], round(hours))
+        self.assertEqual(complaints["open"], open_now)
+        self.assertEqual(sum(count for _, count in complaints["open_by_category"]), open_now)
+
+    def test_predictive_figures_agree_with_the_scores(self):
+        data = json.loads(self.get("/api/predict"))
+        scored = [s for s in self.platform.scores.values() if s["status"] == "scored"]
+        flagged = [s for s in scored if s["reason_groups"]]
+        self.assertEqual(len(data["points"]), len(scored))
+        self.assertEqual(sum(w["due"] for w in data["weeks"]), len(scored))
+        self.assertEqual(sum(c["accounts"] for c in data["heat"]), len(scored))
+        self.assertEqual(sum(n for _, _, n in data["flow"]["reason_action"]),
+                         sum(len(s["reason_groups"]) for s in flagged))
+        for item in data["feed"]:
+            score = self.platform.scores[item["user_id"]]
+            self.assertTrue(score["adult"])
+            self.assertEqual(item["reasons"], score["reason_groups"])
 
     def test_static_export_answers_every_linked_page(self):
         out = Path(self.tmp.name) / "public"
@@ -142,7 +180,9 @@ class PlatformTest(unittest.TestCase):
             self.assertTrue((out / name).is_file(), name)
         self.assertEqual(read("assets"), {})
         self.assertFalse(list(out.rglob("*.png")))
+        self.assertTrue(read("cockpit")["users"]["current"])
         linked = {c["user_id"] for c in read("customers")["customers"]}
+        linked |= {item["user_id"] for item in read("predict")["feed"]}
         linked |= {t["user_id"] for t in read("tour")}
         for item in read("content"):
             linked |= {a["user_id"] for a in read(f"exposure/{item['id']}")["top_accounts"]}

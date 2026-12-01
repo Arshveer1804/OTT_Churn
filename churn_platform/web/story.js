@@ -48,7 +48,7 @@ async function homePage() {
     section("Our approach", "Understand, predict, act and prove.",
       features([
         ["graph", "Understand", "A knowledge graph links each subscriber to what they watch, pay and experience.", h("a", { href: "#graph" }, "See the graph ›")],
-        ["predict", "Predict", "Models score each renewal using only what was known at the time.", h("a", { href: "#dashboard" }, "See the dashboard ›")],
+        ["predict", "Predict", "Models score each renewal using only what was known at the time.", h("a", { href: "#predict" }, "See the predictions ›")],
         ["act", "Act", "A policy picks one next step, within consent, contact limits and holdouts.", h("a", { href: "#customers" }, "See the queue ›")],
         ["prove", "Prove", "Randomized tests show whether an action helps, does nothing or causes harm.", h("a", { href: "#proof" }, "See the evidence ›")],
       ])),

@@ -6,7 +6,7 @@ import math
 from . import config as cfg
 from . import features as ft
 from . import graph as kg
-from . import models, policy, warehouse
+from . import analytics, models, policy, warehouse
 
 EXPERIMENT_VERSION = "exp-bridge-0"
 
@@ -330,6 +330,7 @@ def run(db_path, config, scores_path=None, log=print):
         tables = ("dim_account", "subscription_period", "subscription_event", "payment_attempt",
                   "play_session", "support_ticket", "dim_content")
         save("volumes", {t: warehouse.scalar(db, f"SELECT COUNT(*) FROM {t}") for t in tables})
+        save("cockpit", analytics.cockpit(db, data_through))
         log("Quality gates passed. Loading history...")
         history = ft.History(db)
         catalogue = kg.build_catalogue(db)
