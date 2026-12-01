@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Real or large data stays out of Git; only the synthetic sample is tracked.
+data/*
+!data/sample/
+
+# Secrets and local files
+.env
+.DS_Store
