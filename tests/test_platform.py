@@ -10,7 +10,7 @@ from pathlib import Path
 
 from helpers import cfg
 
-from churn_platform import pipeline, policy, server, synthetic, warehouse
+from churn_platform import export, pipeline, policy, server, synthetic, warehouse
 
 
 class PlatformTest(unittest.TestCase):
@@ -128,6 +128,40 @@ class PlatformTest(unittest.TestCase):
         page = self.get("/").decode()
         for name in server.SCRIPTS:
             self.assertIn(f'src="/{name}"', page)
+
+    def test_static_export_answers_every_linked_page(self):
+        out = Path(self.tmp.name) / "public"
+        self.assets.mkdir(exist_ok=True)
+        (self.assets / "logo.png").write_bytes(b"private")
+        self.addCleanup(lambda: [p.unlink() for p in self.assets.iterdir()])
+        export.export(self.platform, out)
+        export.export(self.platform, out)  # replacing an earlier export is allowed
+        read = lambda route: json.loads((out / "data" / export.data_name(route)).read_text())
+        self.assertIn("data-static", (out / "index.html").read_text())
+        for name, _ in server.STATIC.values():
+            self.assertTrue((out / name).is_file(), name)
+        self.assertEqual(read("assets"), {})
+        self.assertFalse(list(out.rglob("*.png")))
+        linked = {c["user_id"] for c in read("customers")["customers"]}
+        linked |= {t["user_id"] for t in read("tour")}
+        for item in read("content"):
+            linked |= {a["user_id"] for a in read(f"exposure/{item['id']}")["top_accounts"]}
+            linked |= {f["user_id"] for f in read(f"network/{item['id']}")["followers"]}
+        for user in linked:
+            self.assertEqual(read(f"account/{user}")["score"]["user_id"], user)
+
+    def test_export_never_deletes_a_folder_it_did_not_make(self):
+        other = Path(self.tmp.name) / "keep"
+        other.mkdir(exist_ok=True)
+        (other / "notes.txt").write_text("mine")
+        with self.assertRaises(RuntimeError):
+            export.export(self.platform, other)
+        self.assertEqual((other / "notes.txt").read_text(), "mine")
+
+    def test_hosting_settings_match_the_export(self):
+        settings = json.loads((cfg.ROOT / "vercel.json").read_text())
+        self.assertIn(f"--out {settings['outputDirectory']}", settings["buildCommand"])
+        self.assertIn(f"{settings['outputDirectory']}/", (cfg.ROOT / ".gitignore").read_text().splitlines())
 
     def test_many_requests_at_once_all_succeed(self):
         results, paths = [], ["/", "/style.css", *(f"/{n}" for n in server.SCRIPTS)] * 5

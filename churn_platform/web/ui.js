@@ -18,10 +18,30 @@ function build(element, attrs, children) {
 const h = (tag, attrs, ...children) => build(document.createElement(tag), attrs, children);
 const s = (tag, attrs, ...children) => build(document.createElementNS("http://www.w3.org/2000/svg", tag), attrs, children);
 
-async function api(path) {
-  const response = await fetch(path);
+// A static export has no server, so answers come from files under /data.
+const STATIC_SITE = document.documentElement.hasAttribute("data-static");
+
+async function fetchJson(url, path) {
+  const response = await fetch(url);
+  if (response.status === 404 && STATIC_SITE) throw new Error("This item is not included in the online demo.");
   if (!response.ok) throw new Error(`Request failed (${response.status}) for ${path}`);
   return response.json();
+}
+
+async function api(path) {
+  if (!STATIC_SITE) return fetchJson(path, path);
+  const [route, query] = path.replace("/api/", "").split("?");
+  const file = decodeURIComponent(route).replace(/[^A-Za-z0-9_/-]/g, "_"); // same rule as export.py
+  const data = await fetchJson(`/data/${file}.json`, path);
+  return route === "customers" ? filterCustomers(data, new URLSearchParams(query)) : data;
+}
+
+// Mirrors the server's customer filters.
+function filterCustomers(data, query) {
+  const reason = query.get("reason"), action = query.get("action"), search = (query.get("search") || "").toLowerCase();
+  const found = data.customers.filter((c) => (!reason || c.reason_groups.includes(reason))
+    && (!action || c.recommended_action === action) && (!search || c.user_id.includes(search)));
+  return { total: found.length, customers: found.slice(0, 60) };
 }
 
 const pct = (v, digits = 1) => (v === null || v === undefined ? "–" : (100 * v).toFixed(digits) + "%");

@@ -17,3 +17,6 @@ var/
 
 # Third-party logos and artwork stay on this computer
 brand_assets/
+
+# Static site generated for web hosting
+public/

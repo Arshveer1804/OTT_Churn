@@ -1,4 +1,4 @@
-"""Command line: python3 -m churn_platform {build,serve}"""
+"""Command line: python3 -m churn_platform {build,serve,export}"""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import config as cfg
-from . import pipeline, server, synthetic
+from . import export, pipeline, server, synthetic
 
 
 def main():
@@ -18,6 +18,9 @@ def main():
     web = commands.add_parser("serve", help="open the local web platform")
     web.add_argument("--db", type=Path, default=cfg.DEFAULT_DB)
     web.add_argument("--port", type=int, default=8765)
+    static = commands.add_parser("export", help="write the demo as static files for web hosting")
+    static.add_argument("--db", type=Path, default=cfg.DEFAULT_DB)
+    static.add_argument("--out", type=Path, default=cfg.ROOT / "public")
     args = parser.parse_args()
 
     if args.command == "build":
@@ -33,6 +36,12 @@ def main():
         except (RuntimeError, ValueError) as error:
             sys.exit(str(error))
         print(json.dumps(summary, indent=2))
+    elif args.command == "export":
+        try:
+            count = export.export(server.Platform(args.db), args.out)
+        except (FileNotFoundError, RuntimeError) as error:
+            sys.exit(str(error))
+        print(f"Wrote the static demo ({count} data files) to {args.out}")
     else:
         try:
             server.serve(args.db, args.port)

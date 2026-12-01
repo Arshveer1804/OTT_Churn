@@ -75,6 +75,22 @@ The left and right arrow keys move through the pages when presenting.
 - Message drafts are fixed templates for illustration. Nothing is sent.
 - The calculator shows scenarios from whatever the user types in.
 
+## Hosting on Vercel
+
+Vercel serves files and does not run the long-lived Python server. `vercel.json`
+tells it to build the synthetic data and then export a static copy to `public/`.
+
+```bash
+python3 -m churn_platform export
+```
+
+- The online copy holds the subscriber pages that other pages link to, not every
+  subscriber. It changes only when it is rebuilt.
+- Images in `brand_assets/` are never exported.
+- The site is public to anyone with the address, with no sign-in. It asks search
+  engines not to index it.
+- Check that your Vercel plan allows the intended use, especially for commercial work.
+
 ## Content catalogue
 
 | Source | Titles | What is assumed |
