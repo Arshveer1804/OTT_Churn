@@ -30,9 +30,9 @@ async function homePage() {
   const links = Object.values(graph.relations).reduce((a, b) => a + b, 0);
   return [
     h("section", { class: "hero" },
-      h("div", {}, h("p", { class: "eyebrow" }, "Churn management for streaming businesses"),
+      h("div", {}, h("p", { class: "eyebrow" }, "Knowledge graph–powered customer intelligence"),
         h("h1", {}, "Know who is about to leave, ", h("span", { class: "grad" }, "why, and what to do next.")),
-        h("p", { class: "lead" }, "ChurnGraph connects viewing, content calendars, billing and playback quality in one knowledge graph, then turns each risk into a next step you can test."),
+        h("p", { class: "lead" }, "SynapseGraph is a churn management platform for streaming businesses. It connects viewing, content calendars, billing and playback quality in one knowledge graph, then turns each risk into a next step you can test."),
         h("div", { class: "actions" }, h("a", { class: "button", href: "#graph" }, "Watch it work ›"),
           h("a", { class: "button ghost", href: "#how" }, "How it works"))),
       heroGraph()),

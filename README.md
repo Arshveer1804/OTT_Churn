@@ -1,7 +1,7 @@
 # OTT Churn
 
-Churn prediction and retention platform for a streaming subscription service,
-built around a knowledge graph.
+**SynapseGraph** is a knowledge graph–powered customer intelligence prototype:
+churn prediction and retention for a streaming subscription service.
 
 > **All subscribers, viewing and results here are synthetic.** The patterns come
 > from assumptions written into the generators, so they are useful for building

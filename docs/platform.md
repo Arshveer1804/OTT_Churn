@@ -57,6 +57,9 @@ to query it.
 
 ## Web demo
 
+The web app is branded **SynapseGraph**, a working name that has not been checked
+for availability or trademarks.
+
 | Page | Purpose |
 |---|---|
 | Home, How it works | The problem, the approach and the six steps with live figures |
