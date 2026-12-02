@@ -2,7 +2,7 @@
 // Routing and the storyline order.
 
 const STORY = [
-  ["home", "Home"], ["how", "How it works"], ["cockpit", "Cockpit"], ["predict", "Predictive analytics"], ["graph", "Live graph"],
+  ["home", "Home"], ["how", "How it works"], ["ontology", "Ontology"], ["cockpit", "Cockpit"], ["predict", "Predictive analytics"], ["graph", "Live graph"],
   ["customers", "At-risk customers"], ["insights", "Insights"], ["content", "Content impact"],
   ["proof", "Evidence"], ["pilot", "Value & pilot"],
 ];
@@ -15,7 +15,7 @@ async function route() {
   let [page = "home", id] = path.split("/");
   page = ALIASES[page] || page || "home";
   const pages = {
-    home: homePage, how: howPage, cockpit: () => cockpitPage(id), predict: predictPage, graph: () => graphPage(id),
+    home: homePage, how: howPage, ontology: ontologyPage, cockpit: () => cockpitPage(id), predict: predictPage, graph: () => graphPage(id),
     customers: () => customersPage(params), customer: () => customerPage(id), insights: insightsPage,
     content: () => contentPage(id), proof: proofPage, pilot: pilotPage,
   };

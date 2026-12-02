@@ -9,7 +9,7 @@ from . import config as cfg
 from . import graph as kg
 from . import insights, warehouse
 
-SCRIPTS = ("ui.js", "charts.js", "graph.js", "story.js", "product.js", "cockpit.js", "predict.js", "app.js")
+SCRIPTS = ("ui.js", "charts.js", "graph.js", "story.js", "ontology.js", "product.js", "cockpit.js", "predict.js", "app.js")
 STATIC = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
