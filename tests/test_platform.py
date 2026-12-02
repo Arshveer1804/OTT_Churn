@@ -101,6 +101,21 @@ class PlatformTest(unittest.TestCase):
         self.assertEqual(sum(c["accounts"] for c in acquisition["by_channel"]),
                          sum(n for _, n in acquisition["devices"]))
 
+    def test_acquisition_economics_and_attribution_reconcile(self):
+        acquisition = json.loads(self.get("/api/overview"))["acquisition"]
+        accounts = sum(c["acquired"] for c in acquisition["by_channel"])
+        self.assertEqual(accounts, acquisition["funnel_total"]["acquired"])
+        for channel in acquisition["by_channel"]:
+            if channel["spend"]:
+                self.assertAlmostEqual(channel["cac"], channel["spend"] / channel["acquired"])
+                self.assertLess(channel["cost_per_install"], channel["cost_per_registration"])
+            else:
+                self.assertIsNone(channel["cac"])
+        for model in ("first", "last", "linear"):  # every account gives exactly one unit of credit
+            self.assertAlmostEqual(sum(c[model] for c in acquisition["attribution"]), accounts)
+        kpis = json.loads(self.get("/api/overview"))["retention_kpis"]
+        self.assertEqual({s["segment"] for s in kpis["segments"]}, {"sports_led", "long_tenure_light", "other"})
+
     def test_partner_billed_accounts_come_through_partner_channels(self):
         db = sqlite3.connect(str(self.db))
         partners = {r[0] for r in db.execute("""SELECT x.channel FROM account_context x

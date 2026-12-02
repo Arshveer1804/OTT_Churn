@@ -67,6 +67,14 @@ LIBRARY_GENRES = ["movies", "kids", "documentary"]
 DIRECT_CHANNELS = {"paid_search": 20, "social": 22, "affiliate": 8, "oem": 6, "app_store": 14, "organic": 26, "coupon": 4}
 PARTNER_CHANNELS = {"telco": "telco", "aggregator": "aggregator", "prime_video": "partner_bundle"}
 DEVICES = {"mobile": 55, "smart_tv": 22, "connected_tv": 13, "web": 10}
+# Earlier touches skew towards awareness channels. Cost per acquired account in rupees
+# (media cost, or partner commission for the partner channels), and the funnel from
+# install to registration to paid. All assumptions.
+TOUCH_CHANNELS = {"social": 40, "paid_search": 30, "affiliate": 10, "oem": 5, "app_store": 5, "organic": 5, "coupon": 5}
+EXTRA_TOUCHES = {0: 50, 1: 35, 2: 15}
+UNIT_COST = {"paid_search": 420, "social": 380, "affiliate": 300, "oem": 250, "app_store": 350, "organic": 0,
+             "coupon": 150, "telco": 180, "aggregator": 160, "partner_bundle": 140}
+INSTALL_TO_REGISTRATION, REGISTRATION_TO_PAID = 0.55, 0.30
 CHANNEL_NAMES = {"paid_search": "Paid search", "social": "Social", "affiliate": "Affiliate", "oem": "OEM",
                  "app_store": "App store", "organic": "Organic", "coupon": "Coupon", "telco": "Telco bundle",
                  "aggregator": "Aggregator", "partner_bundle": "Partner bundle"}
@@ -115,7 +123,7 @@ class Simulator:
             self.windows.setdefault(cid, []).append((a, b))
         self.rows = {name: [] for name in (
             "dim_account", "subscription_period", "subscription_event", "payment_attempt",
-            "play_session", "support_ticket", "treatment_log", "account_context")}
+            "play_session", "support_ticket", "treatment_log", "account_context", "touchpoint", "marketing_spend")}
         # Sign-ups rise in the week around a tournament start.
         days = list(range(self.start - 180, self.end + 1))
         starts = [a for cid in TOURNAMENTS for a, _ in self.windows[cid]]
@@ -166,6 +174,23 @@ class Simulator:
         own = random.Random(f"context:{self.seed}:{user_id}")
         channel = pick(own, DIRECT_CHANNELS) if owner == "direct" else PARTNER_CHANNELS[owner]
         self.rows["account_context"].append((user_id, channel, f"{channel}:{hook}", pick(own, DEVICES)))
+        signup = self.rows["dim_account"][-1][1]
+        for number in range(pick(own, EXTRA_TOUCHES)):
+            self.rows["touchpoint"].append((user_id, signup - own.randint(1, 28), pick(own, TOUCH_CHANNELS), number + 1))
+
+    def spend(self):
+        """Monthly spend per channel: unit cost times accounts acquired, with noise, plus funnel counts."""
+        own = random.Random(f"spend:{self.seed}")
+        signup = {row[0]: row[1] for row in self.rows["dim_account"]}
+        counts = {}
+        for user_id, channel, _, _ in self.rows["account_context"]:
+            key = (cfg.iso(signup[user_id])[:7], channel)
+            counts[key] = counts.get(key, 0) + 1
+        for (month, channel), accounts in sorted(counts.items()):
+            spend = round(accounts * UNIT_COST[channel] * own.lognormvariate(0, 0.15), 2)
+            registrations = round(accounts / (REGISTRATION_TO_PAID * own.lognormvariate(0, 0.1)))
+            installs = round(registrations / (INSTALL_TO_REGISTRATION * own.lognormvariate(0, 0.1)))
+            self.rows["marketing_spend"].append((month, channel, spend, installs, registrations))
 
     def lifecycle(self, person, signup, owner):
         rng = self.rng
@@ -351,6 +376,7 @@ def generate(db_path, config, accounts=None, seed=None):
         insert(db, "content_calendar", calendar)
         for index in range(1, (accounts or dataset["accounts"]) + 1):
             simulator.account(index)
+        simulator.spend()
         for table, rows in simulator.rows.items():
             insert(db, table, rows)
         counts = {table: len(rows) for table, rows in simulator.rows.items()}

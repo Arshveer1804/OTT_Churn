@@ -116,23 +116,37 @@ function retentionKpiTable() {
       `Renewed within 30 days of period end, among ${whole(e.treatment_n)} accounts in the randomized content-bridge test who were acted on.`],
     e && ["Retention % (control group)", pct(e.control_retention), "The same measure for comparable accounts left alone."],
     e && ["Incremental retention rate lift", `${signed(e.lift)} (${signed(e.low)} to ${signed(e.high)})`,
-      `Treatment minus control, 95% interval, ${e.verdict}. This mixes a segment that was helped with one that was harmed; see the test below.`],
+      `Treatment minus control, 95% interval, ${e.verdict}. This mixes a segment that was helped with one that was harmed; the next table splits them.`],
     e && ["Cost per retained subscriber", e.cost_per_retained === null ? "No net gain" : rupees(e.cost_per_retained),
       `Test spend ${rupees(e.spend)} divided by about ${whole(Math.round(e.incremental_retained))} extra renewals. Simulated unit cost, not a real rate.`],
     ["Win-back conversion rate", pct(k.win_back.rate), `${whole(k.win_back.returned)} of ${whole(k.win_back.lapses)} lapses returned within 180 days.`],
     ["Churn risk score (mean voluntary)", pct(k.mean_p_voluntary), `Average modelled chance of choosing to leave across ${whole(k.scored)} scored renewals.`],
     ["Renewal probability score (mean)", pct(k.mean_renewal_probability), "One minus the voluntary and involuntary loss probabilities, averaged."],
   ].filter(Boolean);
-  return table(["Ontology KPI", "In this simulation", "How it is measured"], rows);
+  return [table(["Ontology KPI", "In this simulation", "How it is measured"], rows),
+    h("h3", {}, "The same KPIs by segment of the test"),
+    table(["Segment", "Acted on", "Retention (act)", "Retention (control)", "Lift (95% interval)", "Verdict", "Cost per retained"],
+      k.segments.map((g) => [capital(words(g.segment)), whole(g.treatment_n), pct(g.treatment_retention), pct(g.control_retention),
+        `${signed(g.lift)} (${signed(g.low)} to ${signed(g.high)})`, g.verdict, g.cost_per_retained !== null ? rupees(g.cost_per_retained) : g.verdict === "increases loss" ? "None: it lost subscribers" : "Not established"])),
+    h("p", { class: "muted" }, "Only one randomized test exists in this simulation, so these KPIs cover that one intervention. A payment-retry or offer test would need its own control group.")];
 }
 
 /* Acquisition channels measured from the synthetic context table. */
 function acquisitionTable() {
-  const a = state.overview.acquisition;
+  const a = state.overview.acquisition, money = (v) => (v === null || v === undefined ? "–" : rupees(v));
+  const ratio = (v, suffix) => (v === null || v === undefined ? "–" : `${v.toFixed(1)}${suffix}`);
   return [
     table(["Channel", "Accounts", "Active now", "Renewed first period", "Revenue per account"],
       a.by_channel.map((c) => [c.label, whole(c.accounts), whole(c.active), pct(c.first_renewal), rupees(c.revenue_per_account)])),
-    h("p", { class: "muted" }, "Direct channels are assigned at random in this simulation, so gaps between them are chance. Telco, aggregator and partner bundle follow the billing owner, and partner-billed subscribers behave differently by construction. Nothing here says which real channel is better."),
+    h("h3", {}, "Spend and acquisition cost"),
+    table(["Channel", "Spend", "Cost per install", "Cost per registration", "CAC", "Payback", "Revenue to date per ₹1 spent"],
+      a.by_channel.map((c) => [c.label, money(c.spend), money(c.cost_per_install), money(c.cost_per_registration), money(c.cac),
+        ratio(c.payback_months, " months"), ratio(c.revenue_to_date_per_cac, "×")])),
+    h("p", { class: "muted" }, `Blended CAC is ${rupees(a.funnel_total.blended_cac)} across ${whole(a.funnel_total.acquired)} accounts. Spend and funnel counts are simulated from assumed unit costs, so these are illustrations of the calculation, not benchmarks. Revenue to date is what each cohort has paid so far, not a predicted lifetime value. Incremental CAC needs a holdout test, which this simulation does not run.`),
+    h("h3", {}, "Who gets the credit: first, last and linear touch"),
+    table(["Channel", "First touch", "Last touch (acquired through)", "Linear"],
+      a.attribution.map((c) => [c.label, whole(Math.round(c.first)), whole(Math.round(c.last)), whole(Math.round(c.linear))])),
+    h("p", { class: "muted" }, "Earlier touches are simulated and skew to awareness channels such as social and paid search, so last-touch credit under-counts them. Direct channels are otherwise assigned at random, so gaps in renewal between them are chance. Telco, aggregator and partner bundle follow the billing owner, and partner-billed subscribers behave differently by construction. Nothing here says which real channel is better."),
     h("h3", {}, "Largest campaigns (a channel pushing one title)"),
     table(["Campaign", "Accounts", "Renewed first period"], a.top_campaigns.map((c) => [c.label, whole(c.accounts), pct(c.first_renewal)])),
   ];
@@ -172,8 +186,8 @@ function ontologyPage() {
         h("h3", {}, name), h("ul", {}, items.map((item) => h("li", {}, item))))))),
     card("What this demo covers today",
       "The prototype implements the retention slice of this ontology, on synthetic data. The wider research is the roadmap, not something the demo already does.",
-      h("p", {}, "Built: churn signals, reasons, interventions with a control group, payment and cancellation, content catalogue and calendar, playback quality and support, and acquisition channel, campaign and device as graph nodes. ",
-        "Only a thin start: a rights flag on the calendar, and campaigns that are a channel plus the title that drove sign-up. Not built: touchpoints and multi-touch attribution, marketing spend, advertising, household identity, content cost and title-level contribution."),
+      h("p", {}, "Built: churn signals, reasons, interventions with a control group, payment and cancellation, content catalogue and calendar, playback quality and support, and acquisition channel, campaign, simulated spend and touches, and device as graph nodes or tables. ",
+        "Only a thin start: a rights flag on the calendar, and campaigns that are a channel plus the title that drove sign-up. Not built: incremental CAC and attribution from real touchpoint data, advertising, household identity, content cost and title-level contribution. Spend, funnel and touches are simulated."),
       h("p", {}, h("a", { href: "#graph" }, "See the live graph ›"))),
   ];
 }

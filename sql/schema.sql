@@ -20,6 +20,10 @@ CREATE TABLE play_session (
 CREATE TABLE support_ticket (user_id TEXT, opened_date INTEGER, category TEXT, resolved_date INTEGER);
 -- Synthetic acquisition and device context, one row per account.
 CREATE TABLE account_context (user_id TEXT PRIMARY KEY, channel TEXT, campaign TEXT, device TEXT);
+-- Synthetic earlier marketing touches (the last touch is the acquisition channel itself).
+CREATE TABLE touchpoint (user_id TEXT, touch_date INTEGER, channel TEXT, touch_no INTEGER);
+-- Synthetic monthly spend and funnel counts per channel. Unit costs are assumptions.
+CREATE TABLE marketing_spend (month TEXT, channel TEXT, spend REAL, installs INTEGER, registrations INTEGER);
 CREATE TABLE treatment_log (
   decision_id TEXT PRIMARY KEY, user_id TEXT, period_id TEXT, decided_on INTEGER, policy_version TEXT,
   arm TEXT, action TEXT, segment TEXT, propensity REAL, delivered INTEGER, cost REAL);

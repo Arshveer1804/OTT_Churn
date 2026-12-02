@@ -187,6 +187,59 @@ def cockpit(db, as_of):
             "payments": payments(db, as_of)}
 
 
+def economics(db, by_channel, by_user, paid):
+    """Add spend, funnel costs, CAC, payback and revenue-to-date per CAC to each channel row.
+
+    Spend and funnel counts are simulated from assumed unit costs. CAC divides by every
+    account acquired, child profiles included, because the spend bought them too.
+    Revenue to date is what the cohort has paid so far, not a predicted lifetime value.
+    Incremental CAC needs a holdout test and is not computed.
+    """
+    spend = {r[0]: r[1:] for r in db.execute(
+        "SELECT channel, SUM(spend), SUM(installs), SUM(registrations) FROM marketing_spend GROUP BY channel")}
+    acquired = {r[0]: r[1] for r in db.execute("SELECT channel, COUNT(*) FROM account_context GROUP BY channel")}
+    members = {}
+    for r in db.execute("SELECT user_id, channel FROM account_context"):
+        members.setdefault(r[1], []).append(r[0])
+    for row in by_channel:
+        name = row["name"]
+        total, installs, registrations = spend.get(name, (0.0, 0, 0))
+        users = members.get(name, [])
+        months = sum((p["end_date"] - p["start_date"]) / 30 for u in users for p in by_user.get(u, []))
+        revenue = sum(paid.get(u, 0.0) for u in users)
+        cac = total / acquired[name] if acquired.get(name) and total else None
+        monthly = revenue / months if months else None
+        row.update({
+            "acquired": acquired.get(name, 0), "spend": total, "cost_per_install": total / installs if installs and total else None,
+            "cost_per_registration": total / registrations if registrations and total else None, "cac": cac,
+            "payback_months": cac / monthly if cac and monthly else None,
+            "revenue_to_date_per_cac": revenue / total if total else None})
+
+
+def funnel_total(by_channel):
+    spend = sum(r["spend"] for r in by_channel)
+    acquired = sum(r["acquired"] for r in by_channel)
+    return {"spend": spend, "acquired": acquired, "blended_cac": spend / acquired if acquired else None}
+
+
+def attribution(db):
+    """Credit for acquired accounts under first, last and linear touch. The last touch is the
+    channel that acquired the account; earlier touches are simulated and skew to awareness channels."""
+    touches = {}
+    for r in db.execute("SELECT user_id, channel FROM touchpoint ORDER BY touch_no"):
+        touches.setdefault(r[0], []).append(r[1])
+    credit = {}
+    for r in db.execute("SELECT user_id, channel FROM account_context"):
+        path = touches.get(r[0], []) + [r[1]]
+        for model, shares in (("first", {path[0]: 1.0}), ("last", {path[-1]: 1.0}),
+                              ("linear", {c: path.count(c) / len(path) for c in set(path)})):
+            for channel, share in shares.items():
+                entry = credit.setdefault(channel, {"first": 0.0, "last": 0.0, "linear": 0.0})
+                entry[model] += share
+    return sorted(({"name": c, "label": synthetic.CHANNEL_NAMES[c], **v} for c, v in credit.items()),
+                  key=lambda r: -r["last"])
+
+
 def acquisition(db, as_of):
     """Accounts, first-renewal rate and revenue by acquisition channel and campaign.
 
@@ -222,11 +275,14 @@ def acquisition(db, as_of):
         return sorted(out, key=lambda r: -r["accounts"])
 
     titles = {r[0]: r[1] for r in db.execute("SELECT content_id, title FROM dim_content")}
+    by_channel = summarise("channel")
+    economics(db, by_channel, by_user, paid)
     campaigns = [c for c in summarise("campaign") if c["accounts"] >= 25]
     for item in campaigns:
         channel, hook = item["name"].split(":", 1)
         item["label"] = f"{synthetic.CHANNEL_NAMES[channel]} · {titles[hook]}"
-    return {"by_channel": summarise("channel"), "top_campaigns": campaigns[:8],
+    return {"by_channel": by_channel, "top_campaigns": campaigns[:8], "attribution": attribution(db),
+            "funnel_total": funnel_total(by_channel),
             "devices": [tuple(r) for r in db.execute(
                 """SELECT x.device, COUNT(*) FROM account_context x JOIN dim_account a USING (user_id)
                    WHERE a.adult_flag = 1 GROUP BY 1 ORDER BY 2 DESC""")]}
@@ -265,6 +321,19 @@ def retention_kpis(db, as_of, scores, experiments):
                                          if scored else None),
             "flagged_share": sum(bool(s["reason_groups"]) for s in scored) / len(scored) if scored else None,
             "scored": len(scored), "experiment": None}
+    spend_by_segment = dict(db.execute("""SELECT segment, SUM(cost) FROM treatment_log
+        WHERE policy_version = ? AND arm = 'treatment' GROUP BY segment""", ("exp-bridge-0",)).fetchall())
+    kpis["segments"] = []
+    for item in experiments:
+        if item["segment"] == "all":
+            continue
+        retained_here = (item["control_loss"] - item["treatment_loss"]) * item["treatment_n"]
+        cost = spend_by_segment.get(item["segment"], 0.0)
+        kpis["segments"].append({
+            "segment": item["segment"], "treatment_n": item["treatment_n"],
+            "treatment_retention": 1 - item["treatment_loss"], "control_retention": 1 - item["control_loss"],
+            "lift": -item["difference"], "low": -item["high"], "high": -item["low"], "verdict": item["verdict"],
+            "spend": cost, "cost_per_retained": cost / retained_here if retained_here > 0 and item["verdict"] == "reduces loss" else None})
     if overall:
         retained = (overall["control_loss"] - overall["treatment_loss"]) * overall["treatment_n"]
         kpis["experiment"] = {

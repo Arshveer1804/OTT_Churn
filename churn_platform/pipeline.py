@@ -152,7 +152,9 @@ def score(db, history, catalogue, scoring_models, config):
         graph.add_node(f"plan:{plan['plan_id']}", plan["name"], price=plan["price"])
 
     prices = {p["plan_id"]: p["price"] for p in config["plans"]}
-    context = {r["user_id"]: dict(r) for r in db.execute("SELECT * FROM account_context")}
+    context = {r["user_id"]: dict(r, touches=[]) for r in db.execute("SELECT * FROM account_context")}
+    for r in db.execute("SELECT user_id, channel, touch_no FROM touchpoint ORDER BY touch_no"):
+        context[r["user_id"]]["touches"].append(r["channel"])
     outputs = []
     for user_id, periods in history.periods.items():
         current = [p for p in periods if p["start_date"] <= as_of < p["end_date"]]
@@ -298,6 +300,9 @@ def add_context(graph, account, context, hook):
         graph.add_edge(campaign_id, "RUNS_ON", channel)
         graph.add_edge(campaign_id, "FEATURES", f"content:{hook}")
     graph.add_edge(account, "ACQUIRED_THROUGH", campaign_id)
+    for number, touched in enumerate(context.get("touches", ()), 1):
+        node = graph.add_node(f"channel:{touched}", synthetic.CHANNEL_NAMES[touched])
+        graph.add_edge(account, "EXPOSED_TO", node, touch=number)
     device = graph.add_node(f"device:{context['device']}", context["device"].replace("_", " "))
     graph.add_edge(account, "USES_DEVICE", device)
 
