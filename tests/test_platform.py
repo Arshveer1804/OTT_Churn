@@ -1,6 +1,7 @@
 """End-to-end run on a small synthetic warehouse, including the web API."""
 
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -87,6 +88,25 @@ class PlatformTest(unittest.TestCase):
                              ("child_profile", [], [], None))
             relations = {e["relation"] for e in self.platform.graph.out_edges(f"account:{score['user_id']}")}
             self.assertEqual(relations, {"SUBSCRIBES_TO", "PAYS_WITH", "BILLED_BY"})
+
+    def test_acquisition_context_links_adult_accounts_only(self):
+        graph = self.platform.graph
+        for score in self.platform.scores.values():
+            relations = {e["relation"] for e in graph.out_edges(f"account:{score['user_id']}")}
+            linked = {"ACQUIRED_THROUGH", "USES_DEVICE"} <= relations
+            self.assertEqual(linked, score["adult"])
+        campaign = graph.of_type("campaign")[0]["id"]
+        self.assertEqual({e["relation"] for e in graph.out_edges(campaign)}, {"RUNS_ON", "FEATURES"})
+        acquisition = json.loads(self.get("/api/overview"))["acquisition"]
+        self.assertEqual(sum(c["accounts"] for c in acquisition["by_channel"]),
+                         sum(n for _, n in acquisition["devices"]))
+
+    def test_partner_billed_accounts_come_through_partner_channels(self):
+        db = sqlite3.connect(str(self.db))
+        partners = {r[0] for r in db.execute("""SELECT x.channel FROM account_context x
+            JOIN dim_account a USING (user_id) WHERE a.billing_owner != 'direct'""")}
+        db.close()
+        self.assertEqual(partners, {"telco", "aggregator", "partner_bundle"})
 
     def test_backtest_compares_models_with_and_without_the_graph(self):
         report = json.loads(self.get("/api/models"))

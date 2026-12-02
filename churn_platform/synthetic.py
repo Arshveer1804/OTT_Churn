@@ -63,6 +63,14 @@ FILMS = {
 
 LIBRARY_GENRES = ["movies", "kids", "documentary"]
 
+# Acquisition channels and devices from the ontology research. Weights are assumptions.
+DIRECT_CHANNELS = {"paid_search": 20, "social": 22, "affiliate": 8, "oem": 6, "app_store": 14, "organic": 26, "coupon": 4}
+PARTNER_CHANNELS = {"telco": "telco", "aggregator": "aggregator", "prime_video": "partner_bundle"}
+DEVICES = {"mobile": 55, "smart_tv": 22, "connected_tv": 13, "web": 10}
+CHANNEL_NAMES = {"paid_search": "Paid search", "social": "Social", "affiliate": "Affiliate", "oem": "OEM",
+                 "app_store": "App store", "organic": "Organic", "coupon": "Coupon", "telco": "Telco bundle",
+                 "aggregator": "Aggregator", "partner_bundle": "Partner bundle"}
+
 
 def sigmoid(value):
     return 1 / (1 + math.exp(-value))
@@ -95,9 +103,10 @@ def content_catalogue():
 
 
 class Simulator:
-    def __init__(self, config, rng):
+    def __init__(self, config, rng, seed=None):
         self.config = config
         self.rng = rng
+        self.seed = config["dataset"]["seed"] if seed is None else seed
         self.start = cfg.day(config["dataset"]["start"])
         self.end = cfg.day(config["dataset"]["data_through"])
         self.plans = {p["plan_id"]: p for p in config["plans"]}
@@ -106,7 +115,7 @@ class Simulator:
             self.windows.setdefault(cid, []).append((a, b))
         self.rows = {name: [] for name in (
             "dim_account", "subscription_period", "subscription_event", "payment_attempt",
-            "play_session", "support_ticket", "treatment_log")}
+            "play_session", "support_ticket", "treatment_log", "account_context")}
         # Sign-ups rise in the week around a tournament start.
         days = list(range(self.start - 180, self.end + 1))
         starts = [a for cid in TOURNAMENTS for a, _ in self.windows[cid]]
@@ -146,7 +155,17 @@ class Simulator:
         self.rows["dim_account"].append((
             person["user_id"], signup, rng.choice(["North", "South", "East", "West"]),
             language, acquired, owner, adult, consent))
+        self.context(person["user_id"], owner, acquired)
         self.lifecycle(person, signup, owner)
+
+    def context(self, user_id, owner, hook):
+        """Channel, campaign and device. Drawn from a per-account stream so that
+        adding them leaves every other simulated figure unchanged. They are
+        assigned independently of behaviour: any difference between channels in
+        this data is chance, not a finding."""
+        own = random.Random(f"context:{self.seed}:{user_id}")
+        channel = pick(own, DIRECT_CHANNELS) if owner == "direct" else PARTNER_CHANNELS[owner]
+        self.rows["account_context"].append((user_id, channel, f"{channel}:{hook}", pick(own, DEVICES)))
 
     def lifecycle(self, person, signup, owner):
         rng = self.rng
@@ -320,7 +339,7 @@ def generate(db_path, config, accounts=None, seed=None):
     """Create a fresh warehouse at db_path and return row counts."""
     dataset = config["dataset"]
     rng = random.Random(dataset["seed"] if seed is None else seed)
-    simulator = Simulator(config, rng)
+    simulator = Simulator(config, rng, seed=dataset["seed"] if seed is None else seed)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()

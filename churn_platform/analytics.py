@@ -5,6 +5,8 @@ Viewing, content and quality figures leave out child profiles.
 """
 
 from datetime import date
+
+from . import synthetic
 from statistics import median
 
 MONTHS = 12
@@ -183,3 +185,92 @@ def cockpit(db, as_of):
     return {"users": subscribers, "activity": activity(db, accounts, current, as_of),
             "content": content(db, as_of), "complaints": complaints(db, current, accounts, as_of),
             "payments": payments(db, as_of)}
+
+
+def acquisition(db, as_of):
+    """Accounts, first-renewal rate and revenue by acquisition channel and campaign.
+
+    Among direct subscribers the channel is assigned at random in the simulation, so
+    differences between those channels are chance. Partner channels (telco,
+    aggregator, partner bundle) follow the billing owner, and partner-billed users
+    behave differently by construction. Child profiles are left out, as elsewhere.
+    """
+    first = {}
+    paid = {}
+    by_user = {}
+    for row in db.execute("SELECT user_id, start_date, end_date, amount FROM subscription_period ORDER BY start_date"):
+        by_user.setdefault(row["user_id"], []).append(row)
+        paid[row["user_id"]] = paid.get(row["user_id"], 0.0) + row["amount"]
+    for user, rows in by_user.items():
+        head = rows[0]
+        if head["end_date"] + GRACE_DAYS <= as_of:  # only judged once the grace period has passed
+            first[user] = any(n["start_date"] <= head["end_date"] + GRACE_DAYS and n["end_date"] > head["end_date"]
+                              for n in rows[1:])
+    current = {u for u, rows in by_user.items() if any(r["start_date"] <= as_of < r["end_date"] for r in rows)}
+
+    def summarise(key):
+        groups = {}
+        for row in db.execute("""SELECT x.user_id, x.channel, x.campaign FROM account_context x
+                JOIN dim_account a USING (user_id) WHERE a.adult_flag = 1"""):
+            groups.setdefault(row[key], []).append(row["user_id"])
+        out = []
+        for name, users in groups.items():
+            judged = [first[u] for u in users if u in first]
+            out.append({"name": name, "label": synthetic.CHANNEL_NAMES.get(name, name), "accounts": len(users), "active": sum(u in current for u in users),
+                        "first_renewal": sum(judged) / len(judged) if judged else None,
+                        "revenue_per_account": sum(paid.get(u, 0.0) for u in users) / len(users)})
+        return sorted(out, key=lambda r: -r["accounts"])
+
+    titles = {r[0]: r[1] for r in db.execute("SELECT content_id, title FROM dim_content")}
+    campaigns = [c for c in summarise("campaign") if c["accounts"] >= 25]
+    for item in campaigns:
+        channel, hook = item["name"].split(":", 1)
+        item["label"] = f"{synthetic.CHANNEL_NAMES[channel]} · {titles[hook]}"
+    return {"by_channel": summarise("channel"), "top_campaigns": campaigns[:8],
+            "devices": [tuple(r) for r in db.execute(
+                """SELECT x.device, COUNT(*) FROM account_context x JOIN dim_account a USING (user_id)
+                   WHERE a.adult_flag = 1 GROUP BY 1 ORDER BY 2 DESC""")]}
+
+
+WIN_BACK_MIN_GAP, WIN_BACK_WINDOW = GRACE_DAYS, 180
+
+
+def win_back(db, as_of):
+    """Share of lapses followed by a return within 180 days. Only lapses old enough to judge count."""
+    lapses = returned = 0
+    by_user = {}
+    for row in db.execute("SELECT user_id, start_date, end_date FROM subscription_period ORDER BY start_date"):
+        by_user.setdefault(row["user_id"], []).append(row)
+    for rows in by_user.values():
+        for row in rows:
+            later = [n for n in rows if n["start_date"] > row["start_date"]]
+            if any(n["start_date"] <= row["end_date"] + WIN_BACK_MIN_GAP for n in later):
+                continue  # renewed, so not a lapse
+            if row["end_date"] + WIN_BACK_WINDOW > as_of:
+                continue  # too recent to know
+            lapses += 1
+            returned += any(n["start_date"] <= row["end_date"] + WIN_BACK_WINDOW for n in later)
+    return {"lapses": lapses, "returned": returned, "rate": returned / lapses if lapses else None}
+
+
+def retention_kpis(db, as_of, scores, experiments):
+    """The retention KPIs from the ontology that this simulation can measure."""
+    scored = [s for s in scores if s["status"] == "scored"]
+    overall = next((e for e in experiments if e["segment"] == "all"), None)
+    spend = db.execute("""SELECT SUM(cost) FROM treatment_log WHERE policy_version = ? AND arm = 'treatment'""",
+                       ("exp-bridge-0",)).fetchone()[0] or 0.0
+    kpis = {"win_back": win_back(db, as_of),
+            "mean_p_voluntary": sum(s["p_voluntary"] for s in scored) / len(scored) if scored else None,
+            "mean_renewal_probability": (sum(1 - s["p_voluntary"] - s["p_involuntary"] for s in scored) / len(scored)
+                                         if scored else None),
+            "flagged_share": sum(bool(s["reason_groups"]) for s in scored) / len(scored) if scored else None,
+            "scored": len(scored), "experiment": None}
+    if overall:
+        retained = (overall["control_loss"] - overall["treatment_loss"]) * overall["treatment_n"]
+        kpis["experiment"] = {
+            "treatment_retention": 1 - overall["treatment_loss"], "control_retention": 1 - overall["control_loss"],
+            "lift": -overall["difference"], "low": -overall["high"], "high": -overall["low"],
+            "verdict": overall["verdict"], "treatment_n": overall["treatment_n"], "spend": spend,
+            "incremental_retained": retained,
+            "cost_per_retained": spend / retained if retained > 0 else None}
+    return kpis

@@ -3,7 +3,7 @@
 // of it, and the followers of one title.
 
 const COLUMNS = [
-  ["Context", ["plan", "mandate", "billing", "cohort", "sport"]],
+  ["Context", ["plan", "mandate", "billing", "cohort", "sport", "channel", "campaign", "device"]],
   ["Content", ["content"]], ["Subscriber", ["account"]], ["Signals", ["signal"]],
   ["Reasons", ["reason"]], ["Actions", ["action"]], ["Guardrails", ["constraint"]],
 ];

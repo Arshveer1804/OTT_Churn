@@ -18,6 +18,8 @@ CREATE TABLE play_session (
   user_id TEXT, play_date INTEGER, content_id TEXT, minutes REAL, live_flag INTEGER,
   rebuffer_min REAL, error_flag INTEGER, ingested_at INTEGER);
 CREATE TABLE support_ticket (user_id TEXT, opened_date INTEGER, category TEXT, resolved_date INTEGER);
+-- Synthetic acquisition and device context, one row per account.
+CREATE TABLE account_context (user_id TEXT PRIMARY KEY, channel TEXT, campaign TEXT, device TEXT);
 CREATE TABLE treatment_log (
   decision_id TEXT PRIMARY KEY, user_id TEXT, period_id TEXT, decided_on INTEGER, policy_version TEXT,
   arm TEXT, action TEXT, segment TEXT, propensity REAL, delivered INTEGER, cost REAL);

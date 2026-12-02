@@ -48,6 +48,13 @@ interval for the difference. Check it before claiming any lift from the graph.
 Better accuracy would still not show more retained revenue; that needs a
 randomized test.
 
+Acquisition channel, campaign and device are graph nodes too (`ACQUIRED_THROUGH`,
+`RUNS_ON`, `FEATURES`, `USES_DEVICE`), added for adult profiles only. They come
+from the `account_context` table, which the simulator fills from its own
+per-account random stream, so adding it changed no other simulated figure.
+Direct channels are assigned at random and partner channels follow the billing
+owner, so channel comparisons say nothing about real channels.
+
 Reasons, signals, actions and constraints live in `config/ontology.json`. Adding
 a signal also needs its detection rule in `features.active_signals`.
 
@@ -62,7 +69,8 @@ domain clearance.
 
 | Page | Purpose |
 |---|---|
-| Home, How it works | The problem, the approach and the six steps with live figures |
+| Home, How it works | The central question, the problem, the approach and the six steps with live figures |
+| Ontology | The seven-domain research ontology, its KPIs and relationships, with the figures this simulation can measure |
 | Cockpit | Tabs for overview, subscribers, activity, content consumption, complaints and quality, and payments |
 | Predictive analytics | 30-day forecast, graph flow replay, targeting explorer, segments and drivers |
 | Live graph | Step-by-step replay of one subscriber's graph, and a title's followers |

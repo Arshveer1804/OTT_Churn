@@ -196,6 +196,8 @@ def account_view(graph, user_id):
             edges += graph.out_edges(target, "INDICATES")
         elif edge["relation"] == "WATCHED":
             edges += graph.out_edges(target, "IS_SPORT")
+        elif edge["relation"] == "ACQUIRED_THROUGH":
+            edges += graph.out_edges(target)
     reasons = {e["target"] for e in edges if e["relation"] in ("AT_RISK_FOR", "INDICATES")}
     actions = {e["target"] for e in edges if e["relation"] == "RECOMMENDED"}
     for reason in sorted(reasons):

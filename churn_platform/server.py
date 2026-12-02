@@ -68,6 +68,7 @@ class Platform:
             relations[edge["relation"]] = relations.get(edge["relation"], 0) + 1
         return {
             "run": self.meta["run"], "gates": self.meta["gates"], "losses": self.meta["losses"],
+            "acquisition": self.meta["acquisition"], "retention_kpis": self.meta["retention_kpis"],
             "counts": {
                 "active": len(self.scores), "scored": len(scored),
                 "cancel_pending": sum(s["status"] == "cancel_pending" for s in self.scores.values()),

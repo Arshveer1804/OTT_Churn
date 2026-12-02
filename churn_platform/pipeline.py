@@ -6,7 +6,7 @@ import math
 from . import config as cfg
 from . import features as ft
 from . import graph as kg
-from . import analytics, models, policy, warehouse
+from . import analytics, models, policy, synthetic, warehouse
 
 EXPERIMENT_VERSION = "exp-bridge-0"
 
@@ -152,6 +152,7 @@ def score(db, history, catalogue, scoring_models, config):
         graph.add_node(f"plan:{plan['plan_id']}", plan["name"], price=plan["price"])
 
     prices = {p["plan_id"]: p["price"] for p in config["plans"]}
+    context = {r["user_id"]: dict(r) for r in db.execute("SELECT * FROM account_context")}
     outputs = []
     for user_id, periods in history.periods.items():
         current = [p for p in periods if p["start_date"] <= as_of < p["end_date"]]
@@ -250,11 +251,12 @@ def score(db, history, catalogue, scoring_models, config):
                         for name, weight in sorted(weights.items(), key=lambda kv: -abs(kv[1]))[:6]],
         }
         outputs.append(output)
-        add_account(graph, output, shares, bool(high_voluntary or high_involuntary))
+        add_account(graph, output, shares, bool(high_voluntary or high_involuntary), context.get(user_id),
+                    account["acquisition_content"])
     return graph, outputs
 
 
-def add_account(graph, output, shares, high_risk):
+def add_account(graph, output, shares, high_risk, context=None, hook=None):
     user_id = output["user_id"]
     node = graph.add_node(
         f"account:{user_id}", user_id, language=output["language"], status=output["status"],
@@ -267,6 +269,8 @@ def add_account(graph, output, shares, high_risk):
     # Child profiles get no behavioural links.
     if not output["adult"]:
         return
+    if context:
+        add_context(graph, node, context, hook)
     for content_id, share in sorted(shares.items(), key=lambda kv: -kv[1])[:5]:
         graph.add_edge(node, "WATCHED", content_id, share=round(share, 3))
     for signal in output["signals"]:
@@ -281,6 +285,21 @@ def add_account(graph, output, shares, high_risk):
     if output["cohort"]:
         cohort = graph.add_node("cohort:winter_2026", "Joined around 19 Nov 2026 (monthly)")
         graph.add_edge(node, "IN_COHORT", cohort)
+
+
+def add_context(graph, account, context, hook):
+    """Channel, campaign and device. A campaign is a channel pushing one title, and
+    it is added only for adult profiles, like every other behavioural link."""
+    channel = graph.add_node(f"channel:{context['channel']}", synthetic.CHANNEL_NAMES[context["channel"]])
+    campaign_id = f"campaign:{context['campaign'].replace(':', '_')}"
+    if campaign_id not in graph.nodes:
+        title = graph.nodes[f"content:{hook}"]["label"]
+        graph.add_node(campaign_id, f"{graph.nodes[channel]['label']} · {title}")
+        graph.add_edge(campaign_id, "RUNS_ON", channel)
+        graph.add_edge(campaign_id, "FEATURES", f"content:{hook}")
+    graph.add_edge(account, "ACQUIRED_THROUGH", campaign_id)
+    device = graph.add_node(f"device:{context['device']}", context["device"].replace("_", " "))
+    graph.add_edge(account, "USES_DEVICE", device)
 
 
 def _round(value):
@@ -328,9 +347,10 @@ def run(db_path, config, scores_path=None, log=print):
             raise RuntimeError("Scoring stopped; data quality gates failed: " + "; ".join(failed))
 
         tables = ("dim_account", "subscription_period", "subscription_event", "payment_attempt",
-                  "play_session", "support_ticket", "dim_content")
+                  "play_session", "support_ticket", "dim_content", "account_context")
         save("volumes", {t: warehouse.scalar(db, f"SELECT COUNT(*) FROM {t}") for t in tables})
         save("cockpit", analytics.cockpit(db, data_through))
+        save("acquisition", analytics.acquisition(db, data_through))
         log("Quality gates passed. Loading history...")
         history = ft.History(db)
         catalogue = kg.build_catalogue(db)
@@ -348,6 +368,8 @@ def run(db_path, config, scores_path=None, log=print):
             for t in models.TARGETS}
         log("Scoring current subscribers and building the knowledge graph...")
         graph, outputs = score(db, history, catalogue, scoring_models, config)
+        save("retention_kpis", analytics.retention_kpis(
+            db, data_through, outputs, experiment_results(db)))
         graph.save(db)
         db.executemany("INSERT INTO score VALUES (?, ?)",
                        [(o["user_id"], json.dumps(o)) for o in outputs])

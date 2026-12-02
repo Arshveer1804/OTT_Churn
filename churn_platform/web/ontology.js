@@ -107,6 +107,37 @@ const ONTOLOGY_RELATIONSHIPS = [
   ["Content economics", ["Content drives acquisition", "Content drives engagement", "Content influences retention", "Content generates subscription and advertising revenue", "Content incurs rights, production, localisation and marketing costs", "Revenue minus attributable and allocated costs determines contribution (at an IP level)"]],
 ];
 
+/* Retention KPIs from the ontology that this simulation can measure. Shared with the Evidence page. */
+function retentionKpiTable() {
+  const k = state.overview.retention_kpis, e = k.experiment;
+  const signed = (x) => (x > 0 ? "+" : "") + pct(x);
+  const rows = [
+    e && ["Subscriber retention % (intervention group)", pct(e.treatment_retention),
+      `Renewed within 30 days of period end, among ${whole(e.treatment_n)} accounts in the randomized content-bridge test who were acted on.`],
+    e && ["Retention % (control group)", pct(e.control_retention), "The same measure for comparable accounts left alone."],
+    e && ["Incremental retention rate lift", `${signed(e.lift)} (${signed(e.low)} to ${signed(e.high)})`,
+      `Treatment minus control, 95% interval, ${e.verdict}. This mixes a segment that was helped with one that was harmed; see the test below.`],
+    e && ["Cost per retained subscriber", e.cost_per_retained === null ? "No net gain" : rupees(e.cost_per_retained),
+      `Test spend ${rupees(e.spend)} divided by about ${whole(Math.round(e.incremental_retained))} extra renewals. Simulated unit cost, not a real rate.`],
+    ["Win-back conversion rate", pct(k.win_back.rate), `${whole(k.win_back.returned)} of ${whole(k.win_back.lapses)} lapses returned within 180 days.`],
+    ["Churn risk score (mean voluntary)", pct(k.mean_p_voluntary), `Average modelled chance of choosing to leave across ${whole(k.scored)} scored renewals.`],
+    ["Renewal probability score (mean)", pct(k.mean_renewal_probability), "One minus the voluntary and involuntary loss probabilities, averaged."],
+  ].filter(Boolean);
+  return table(["Ontology KPI", "In this simulation", "How it is measured"], rows);
+}
+
+/* Acquisition channels measured from the synthetic context table. */
+function acquisitionTable() {
+  const a = state.overview.acquisition;
+  return [
+    table(["Channel", "Accounts", "Active now", "Renewed first period", "Revenue per account"],
+      a.by_channel.map((c) => [c.label, whole(c.accounts), whole(c.active), pct(c.first_renewal), rupees(c.revenue_per_account)])),
+    h("p", { class: "muted" }, "Direct channels are assigned at random in this simulation, so gaps between them are chance. Telco, aggregator and partner bundle follow the billing owner, and partner-billed subscribers behave differently by construction. Nothing here says which real channel is better."),
+    h("h3", {}, "Largest campaigns (a channel pushing one title)"),
+    table(["Campaign", "Accounts", "Renewed first period"], a.top_campaigns.map((c) => [c.label, whole(c.accounts), pct(c.first_renewal)])),
+  ];
+}
+
 function ontologyDomain(domain) {
   const open = domain.key === "retention";
   return h("details", { class: "card", open, id: `ont-${domain.key}` },
@@ -114,6 +145,8 @@ function ontologyDomain(domain) {
       + (domain.kpis.length ? ` · ${domain.kpis.length} KPIs` : ""))),
     table(["Class", "Variables"], domain.classes),
     domain.kpis.length ? h("div", {}, h("h3", {}, "Key KPIs derived"), domain.kpis.map((k) => h("span", { class: "tag" }, k))) : null,
+    domain.key === "retention" ? [h("h3", {}, "Measured in this demo (simulated)"), retentionKpiTable()] : null,
+    domain.key === "acquisition" ? [h("h3", {}, "Channels and campaigns in this demo (simulated)"), acquisitionTable()] : null,
     domain.link ? h("p", {}, "In this demo: ", h("a", { href: domain.link[0] }, `${domain.link[1]} ›`)) : null);
 }
 
@@ -139,8 +172,8 @@ function ontologyPage() {
         h("h3", {}, name), h("ul", {}, items.map((item) => h("li", {}, item))))))),
     card("What this demo covers today",
       "The prototype implements the retention slice of this ontology, on synthetic data. The wider research is the roadmap, not something the demo already does.",
-      h("p", {}, "Built: churn signals, reasons, interventions with a control group, payment and cancellation, content catalogue and calendar, playback quality and support. ",
-        "Only a thin start: the content that drove sign-up and a rights flag on the calendar. Not built: channels, campaigns and attribution, advertising, household identity, content cost and title-level contribution."),
+      h("p", {}, "Built: churn signals, reasons, interventions with a control group, payment and cancellation, content catalogue and calendar, playback quality and support, and acquisition channel, campaign and device as graph nodes. ",
+        "Only a thin start: a rights flag on the calendar, and campaigns that are a channel plus the title that drove sign-up. Not built: touchpoints and multi-touch attribution, marketing spend, advertising, household identity, content cost and title-level contribution."),
       h("p", {}, h("a", { href: "#graph" }, "See the live graph ›"))),
   ];
 }
