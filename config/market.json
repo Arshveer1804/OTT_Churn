@@ -1,0 +1,61 @@
+{
+  "as_of": "2026-12-03",
+  "facts": [
+    {"group": "Market", "label": "India OTT audience", "value": "601 million", "note": "41% of the population watched online video in the past month", "source": "Ormax OTT Audience Report 2025", "url": "https://variety.com/2025/tv/news/india-streaming-audience-601-million-1236520211/"},
+    {"group": "Market", "label": "Active paid OTT subscriptions", "value": "148 million", "note": "Telco bundles and aggregators included", "source": "Ormax 2025 via IBEF", "url": "https://www.ibef.org/news/india-has-601-million-over-the-top-ott-users-and-148-million-active-paid-subscriptions-reveals-ormax-s-research-report"},
+    {"group": "Market", "label": "Video subscription revenue, 2025", "value": "₹14,800 crore, +61%", "note": "143 million households pay for 216 million video OTT subscriptions", "source": "FICCI-EY 2026", "url": "https://www.ey.com/content/dam/ey-unified-site/ey-com/en-in/insights/media-entertainment/2026/03/ey-stories-scale-and-impact-un-locking-indias-media-and-entertainment-economy.pdf"},
+    {"group": "Market", "label": "Connected TV audience", "value": "129 million", "note": "Up from 70 million in 2024; CTV skews to paying viewers", "source": "Ormax 2025 via MediaNews4U", "url": "https://www.medianews4u.com/ctv-usage-surged-to-129-2-million-in-2025-an-85-increase-from-69-7-million-in-2024-ormax-ott-audience-report/"},
+    {"group": "Competition", "label": "JioHotstar", "value": "about 300 million subscribers", "note": "Bundled users included; the clear leader", "source": "Outlook Business", "url": "https://www.outlookbusiness.com/news/jiohotstar-closes-in-on-netflix-subscribers-touch-300-million"},
+    {"group": "Sony LIV", "label": "Paid subscribers", "value": "33.3 million", "note": "May 2023, the last public figure", "source": "Mint via Wikipedia", "url": "https://en.wikipedia.org/wiki/SonyLIV"},
+    {"group": "Sony LIV", "label": "SPNI revenue, FY26", "value": "₹6,830 crore, +9%", "note": "Advertising +19% to ₹3,165 crore; subscription income −4% to ₹3,254 crore, partly from the Tata Play dispute", "source": "Storyboard18", "url": "https://www.storyboard18.com/media-and-entertainment/sony-pictures-networks-india-clocks-%E2%82%B9556-crore-fy26-profit-amid-cricket-led-advertising-boost-103356.htm"},
+    {"group": "Sony LIV", "label": "Plans", "value": "₹399 a month, ₹1,499 a year, ₹699 a year mobile", "note": "Premium and mobile-only plans", "source": "sonyliv.com/subscription via Cashify", "url": "https://www.cashify.in/sony-liv-subscription-plans-explained-monthy-yearly-plans"}
+  ],
+  "partnerships": [
+    {"date": "2026-10-21", "title": "Prime Video India add-on", "detail": "Sony LIV sold inside Prime Video at ₹399 a month or ₹1,499 a year, on mobile, web, Fire TV and smart TVs.", "implication": "A new partner-billed channel: wider reach, less control over billing, data and price.", "url": "https://www.bollywoodhungama.com/mobile/news/bollywood/sony-liv-joins-prime-video-india-as-an-add-on-subscription-plans-start-at-rs-399-per-month/"},
+    {"date": "2026-10-05", "title": "ISL 2026-27 and 2027-28", "detail": "Sony Sports Network and Sony LIV stream all matches; YouTube is the free streaming partner.", "implication": "A free alternative for the same matches: the paywall must sell more than the match.", "url": "https://www.freepressjournal.in/sports/isl-announces-sony-sports-network-sony-liv-and-youtube-as-multi-platform-partners-for-2026-27-season"},
+    {"date": "2026-04-22", "title": "Asian Games 2026", "detail": "Exclusive India rights, 19 September to 4 October 2026, on Sony Sports and Sony LIV.", "implication": "A short, national event: a sign-up spike that needs a bridge.", "url": "https://www.business-standard.com/sports/asian-games/asian-games-2026-live-telecast-sony-acquires-broadcasting-rights-for-india-126042200510_1.html"},
+    {"date": "2026-04-29", "title": "LIV Golf 2026", "detail": "All 14 events across South Asia on Sony Sports Network and Sony LIV.", "implication": "A niche, affluent audience worth more per viewer than per view.", "url": "https://indiantelevision.com/television/sony-pictures-networks-india-strikes-broadcast-deal-with-liv-golf-for-2026-season/"},
+    {"date": "2024", "title": "UEFA club competitions to 2026-27", "detail": "Champions, Europa and Conference League across the subcontinent; reported at about US$40 million.", "implication": "Rights end after 2026-27: renewal is a live decision.", "url": "https://sportbusiness.com/news/exclusive-sony-renews-uefa-club-competition-rights-across-indian-subcontinent"},
+    {"date": "Ongoing", "title": "Web Talkies and Crunchyroll", "detail": "Web Talkies originals and Crunchyroll anime inside Sony LIV.", "implication": "Cheap breadth for niche audiences; measure whether they hold subscribers.", "url": "https://indiantelevision.com/news-headline/sonyliv-ties-up-with-web-talkies-claims-to-have-become-indias-largest-original-vod-co"}
+  ],
+  "reviews": [
+    {"theme": "Ads on a paid plan", "detail": "Premium members object to ads in sports, exclusives and reality shows.", "lever": "Monetisation: price an ad-free sports tier or cap ad load for payers; test the churn cost of ads.", "url": "https://kimola.com/reports/unlock-insights-sony-liv-user-feedback-analysis-report-app-store-in-155293"},
+    {"theme": "App performance", "detail": "Crashes, lag, battery drain, a Continue Watching glitch, TV app failures.", "lever": "Retention: fix playback first; never send a sales message to a viewer with a broken stream.", "url": "https://www.m9.news/what-to-watch-on-ott/sonyliv-users-furious-ads-lag-prefer-youtube/"},
+    {"theme": "Billing that does not activate", "detail": "Charged, but the subscription is not active; asked to subscribe again.", "lever": "Involuntary churn: reconcile store, partner and direct billing daily.", "url": "https://apps.apple.com/IN/app/id587794258"},
+    {"theme": "Support", "detail": "Slow answers; support routed to WhatsApp.", "lever": "Retention: resolve open tickets before any renewal message.", "url": "https://www.m9.news/what-to-watch-on-ott/sonylivs-customer-service-is-a-complete-mess/"}
+  ],
+  "site": {
+    "date": "2026-12-03",
+    "note": "From screenshots of sonyliv.com supplied by the client.",
+    "rails": [
+      ["Hero", "Hanuman Ansh (Sony LIV Exclusive, sponsored)"],
+      ["Best of NZ vs IND", "Test highlights and press conferences as the tour closes"],
+      ["New on LIV", "Hanuman Ansh, Anbil Avan, Celebrity MasterChef Tamil"],
+      ["Trending in Sports", "Champions League Matchday 6: Barcelona v Man City, Aston Villa v PSG, Arsenal v Real Madrid (9–10 December)"],
+      ["New & Upcoming Sports", "Asia Cup 2027 (June–July 2027), UFC 335 Oliveira v Lopes (13 December)"],
+      ["Upcoming on LIV", "DeSu 7 and Summer Holidays (4 December), Aaram (11 December)"],
+      ["Originals", "Eyes; Critically acclaimed: JL50, Your Honor, Kathmandu Connection; Top IMDb: Rocket Boys, Avrodh, Undekhi: The Final Battle"],
+      ["Regional originals", "Tamil: Kuttram Purindhavan, The Hunt, Iru Dhuruvam 2; Telugu: Mayasabha"],
+      ["LIV Exclusive movies", "Alappuzha Gymkhana, Narivetta, Maranamass, Athiradi, Kalamkaval, Karakkam"],
+      ["TV and reality", "Kon Honaar Crorepati, Taarak Mehta Ka Ooltah Chashmah, Notebook 90s, Bhoot Ginni Jilipilata, Kaun Banega Crorepati, Indian Idol"],
+      ["Anime", "Crunchyroll: One Punch Man 3, Dragon Ball Super, Bleach"]
+    ],
+    "observations": [
+      "Premium titles carry a crown; TV shows, highlights and classics appear free with ads. The free tier is the top of the paywall funnel.",
+      "Sponsors sit on the titles themselves (ChatGPT, Liebherr, Kohler, Spotify): sponsorship is a revenue line beside CPM.",
+      "The calendar is lumpy: a cricket tour ending now, Champions League nights at 1:30 AM, UFC on Sunday mornings, Asia Cup seven months out.",
+      "Regional depth is real: Malayalam exclusives, Tamil and Telugu originals, new Bengali and Marathi shows.",
+      "The web pushes the app install and runs a Kantar survey: the business is still learning who its viewers are."
+    ]
+  },
+  "research": [
+    {"cite": "Ascarza (2018), Retention futility, Journal of Marketing Research", "use": "Target by uplift, not by risk."},
+    {"cite": "Lemmens and Gupta (2020), Managing churn to maximize profits, Marketing Science", "use": "Choose who to contact by expected profit."},
+    {"cite": "Fader and Hardie (2007), How to project customer retention, Journal of Interactive Marketing", "use": "Lifetime value from retention curves."},
+    {"cite": "Gupta et al. (2006), Modeling customer lifetime value, Journal of Service Research", "use": "LTV framework for subscription and ad revenue."},
+    {"cite": "Gordon et al. (2019), Advertising measurement at Facebook, Marketing Science", "use": "Observational attribution misleads; use experiments."},
+    {"cite": "Lewis and Rao (2015), Measuring the returns to advertising, Quarterly Journal of Economics", "use": "Incrementality needs large, careful tests."},
+    {"cite": "Gomez-Uribe and Hunt (2015), The Netflix recommender system, ACM TMIS", "use": "Recommendation value shows up in retention."},
+    {"cite": "Deloitte Digital Media Trends (2025)", "use": "39% cancelled an SVOD service in six months; serial churners about a quarter of cancellers.", "url": "https://www.deloitte.com/us/en/insights/industry/technology/technology-media-and-telecom-predictions/2025/tmt-predictions-video-streaming-bundles-bigger-than-ever.html"}
+  ]
+}

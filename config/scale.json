@@ -1,0 +1,48 @@
+{
+  "_note": "Reference sizes that weight the simulated panels up to Sony LIV scale. Replace with internal figures before any real use.",
+  "paid_subscribers": {
+    "value": 33300000,
+    "basis": "Last public paid-subscriber figure (May 2023, includes partner and bundle subscribers). No newer figure is public.",
+    "source": "https://en.wikipedia.org/wiki/SonyLIV"
+  },
+  "free_monthly_active": {
+    "value": 50000000,
+    "basis": "Assumption. Sony LIV does not publish free-tier monthly active users; India has 601 million OTT users in all (Ormax 2025).",
+    "source": null
+  },
+  "billing_mix": {
+    "direct": 30,
+    "telco": 38,
+    "aggregator": 18,
+    "prime_video": 14
+  },
+  "partner_realisation": {
+    "direct": 1.0,
+    "telco": 0.2,
+    "aggregator": 0.25,
+    "prime_video": 0.55
+  },
+  "partner_realisation_basis": "Assumed share of list price that reaches Sony LIV for partner-billed subscribers.",
+  "ads": {
+    "cpm_inr": {
+      "sport": 220,
+      "reality": 120,
+      "game show": 120,
+      "default": 90
+    },
+    "ads_per_hour": {
+      "free": 10,
+      "premium_sport": 8,
+      "premium_reality": 6
+    },
+    "fill_rate": 0.7,
+    "basis": "Assumed ad load, CPM and fill rate. Premium members see ads in sports, exclusives and reality shows (Sony LIV App Store developer response)."
+  },
+  "spni_subscription_income_cr": {
+    "value": 3254,
+    "basis": "SPNI FY26 subscription income across TV and digital; used only as a sense check.",
+    "source": "https://www.storyboard18.com/media-and-entertainment/sony-pictures-networks-india-clocks-%E2%82%B9556-crore-fy26-profit-amid-cricket-led-advertising-boost-103356.htm"
+  },
+  "free_sample": 20000,
+  "billing_mix_basis": "Assumed. India's paid OTT base is bundle-heavy (Ormax counts telco and aggregator subscriptions); tuned so the panel's revenue at scale stays below SPNI's total subscription income."
+}

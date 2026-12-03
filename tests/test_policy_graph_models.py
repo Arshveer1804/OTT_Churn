@@ -99,9 +99,9 @@ class GraphTest(unittest.TestCase):
         self.assertIn(bridge["content_id"], bridge["path"])
 
     def test_no_bridge_when_nothing_relevant_keeps_running(self):
-        # A Telugu cricket-only viewer: the tour ends and no matching title runs long enough.
+        # A cricket-only viewer in a language with no titles: the tour ends and nothing matching runs on.
         shares = {"content:t_nz_tour": 0.9}
-        self.assertIsNone(graph.content_bridge(self.catalogue, shares, "Telugu", cfg.day("2026-12-01")))
+        self.assertIsNone(graph.content_bridge(self.catalogue, shares, "Kannada", cfg.day("2026-12-01")))
 
     def test_new_film_never_counts_as_ending(self):
         as_of = cfg.day("2027-01-05")  # five days before this film stops counting as new

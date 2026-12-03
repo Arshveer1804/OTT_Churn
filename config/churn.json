@@ -1,5 +1,5 @@
 {
-  "dataset": {"seed": 42, "accounts": 12000, "start": "2024-12-01", "data_through": "2026-11-30"},
+  "dataset": {"seed": 42, "accounts": 20000, "start": "2024-12-01", "data_through": "2026-11-30"},
   "definition": {"version": "churn-v1", "horizon_days": 30, "grace_days": 30},
   "backtest": {
     "first_snapshot": "2025-03-01",

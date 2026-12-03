@@ -6,7 +6,7 @@ import math
 from . import config as cfg
 from . import features as ft
 from . import graph as kg
-from . import analytics, models, policy, synthetic, warehouse
+from . import analytics, models, policy, strategy, synthetic, warehouse
 
 EXPERIMENT_VERSION = "exp-bridge-0"
 
@@ -375,6 +375,10 @@ def run(db_path, config, scores_path=None, log=print):
         graph, outputs = score(db, history, catalogue, scoring_models, config)
         save("retention_kpis", analytics.retention_kpis(
             db, data_through, outputs, experiment_results(db)))
+        log("Answering the four business questions at reference scale...")
+        save("strategy", strategy.run(db, config, history, rows, outputs,
+                                      json.loads(db.execute("SELECT value FROM meta WHERE key = 'acquisition'").fetchone()[0]),
+                                      data_through))
         graph.save(db)
         db.executemany("INSERT INTO score VALUES (?, ?)",
                        [(o["user_id"], json.dumps(o)) for o in outputs])

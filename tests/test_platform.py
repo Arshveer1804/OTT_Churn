@@ -116,6 +116,54 @@ class PlatformTest(unittest.TestCase):
         kpis = json.loads(self.get("/api/overview"))["retention_kpis"]
         self.assertEqual({s["segment"] for s in kpis["segments"]}, {"sports_led", "long_tenure_light", "other"})
 
+    def test_strategy_scale_weights_reproduce_the_reference_sizes(self):
+        plan = json.loads(self.get("/api/strategy"))
+        sc = plan["scale"]
+        self.assertAlmostEqual(sc["paid_sample"] * sc["paid_weight"], sc["paid_reference"]["value"], delta=1)
+        self.assertAlmostEqual(sc["free_sample"] * sc["free_weight"], sc["free_reference"]["value"], delta=1)
+        self.assertEqual(sum(sc["billing_mix"].values()), 100)
+        self.assertGreater(sc["paid_revenue_12m_cr"], 0)
+        for key in ("facts", "partnerships", "reviews", "research"):
+            self.assertTrue(plan["market"][key])
+        self.assertTrue(all(f["source"] and f["url"] for f in plan["market"]["facts"]))
+
+    def test_content_economics_gives_every_title_a_decision(self):
+        content = json.loads(self.get("/api/strategy"))["content"]
+        ids = [t["id"] for t in content["titles"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        for item in content["titles"]:
+            self.assertTrue(item["recommendation"] and item["why"])
+            self.assertAlmostEqual(item["contribution_cr"], max(item["hold_contribution_cr"], item["pull_contribution_cr"]))
+            if item["upcoming"]:
+                self.assertIn(item["recommendation"], ("Plan the launch", "Plan the spike"))
+            if not item["aired_in_window"]:
+                self.assertEqual(item["charged_cost_cr"], 0.0)
+            if item["too_early"] and not item["upcoming"]:
+                self.assertEqual(item["recommendation"], "Too early to judge")
+        shares = sum(t["signup_share"] for t in content["titles"])
+        self.assertLessEqual(shares, 1.0 + 1e-9)
+
+    def test_monetisation_and_channel_values_are_consistent(self):
+        plan = json.loads(self.get("/api/strategy"))
+        m = plan["monetisation"]
+        self.assertAlmostEqual(sum(s["share"] for s in m["segments"]), 1.0, places=6)
+        self.assertEqual([d["decile"] for d in m["deciles"]], list(range(1, 11)))
+        self.assertGreaterEqual(m["deciles"][0]["mean_p"], m["deciles"][-1]["mean_p"])
+        self.assertGreater(m["avod_monthly_per_active"], 0)
+        for group in plan["ltv"]["by_plan"]:
+            self.assertGreaterEqual(group["ltv36"], group["ltv12"])
+        for channel in plan["acquisition_value"]:
+            self.assertAlmostEqual(channel["value"], channel["realised"] + channel["expected"])
+            if channel["cac"]:
+                self.assertAlmostEqual(channel["ltv_cac"], channel["value"] / channel["cac"])
+
+    def test_free_panel_upgrades_only_once_and_after_first_month(self):
+        db = sqlite3.connect(str(self.db))
+        twice = db.execute("SELECT COUNT(*) FROM (SELECT user_id FROM free_month WHERE upgraded = 1 GROUP BY user_id HAVING COUNT(*) > 1)").fetchone()[0]
+        hooks = db.execute("SELECT COUNT(*) FROM free_month WHERE upgraded = 1 AND (upgrade_plan IS NULL OR upgrade_hook IS NULL)").fetchone()[0]
+        db.close()
+        self.assertEqual((twice, hooks), (0, 0))
+
     def test_partner_billed_accounts_come_through_partner_channels(self):
         db = sqlite3.connect(str(self.db))
         partners = {r[0] for r in db.execute("""SELECT x.channel FROM account_context x

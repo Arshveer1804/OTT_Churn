@@ -22,6 +22,8 @@ def load():
     config = _read("churn.json")
     config["plans"] = _read("plans.json")["plans"]
     config["ontology"] = _read("ontology.json")
+    config["scale"] = _read("scale.json")
+    config["market"] = _read("market.json")
     return config
 
 

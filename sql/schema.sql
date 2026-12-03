@@ -24,6 +24,15 @@ CREATE TABLE account_context (user_id TEXT PRIMARY KEY, channel TEXT, campaign T
 CREATE TABLE touchpoint (user_id TEXT, touch_date INTEGER, channel TEXT, touch_no INTEGER);
 -- Synthetic monthly spend and funnel counts per channel. Unit costs are assumptions.
 CREATE TABLE marketing_spend (month TEXT, channel TEXT, spend REAL, installs INTEGER, registrations INTEGER);
+-- Tier, origin and assumed annual cost (rupees crore) per title.
+CREATE TABLE content_economics (content_id TEXT PRIMARY KEY, tier TEXT, origin TEXT, annual_cost_cr REAL, cost_basis TEXT);
+-- Synthetic free (ad-supported) panel, monthly aggregates. Separate sample from the paid panel.
+CREATE TABLE free_user (user_id TEXT PRIMARY KEY, signup_date INTEGER, language TEXT, device TEXT, sport TEXT);
+CREATE TABLE free_month (
+  user_id TEXT, month TEXT, minutes REAL, sport_minutes REAL, paywall_views INTEGER, impressions REAL,
+  ad_revenue REAL, live_sport INTEGER, premium_release INTEGER, upgraded INTEGER, upgrade_plan TEXT, upgrade_hook TEXT);
+CREATE TABLE free_title_month (month TEXT, content_id TEXT, minutes REAL, impressions REAL, ad_revenue REAL, viewers INTEGER);
+CREATE INDEX ix_free_month_user ON free_month(user_id, month);
 CREATE TABLE treatment_log (
   decision_id TEXT PRIMARY KEY, user_id TEXT, period_id TEXT, decided_on INTEGER, policy_version TEXT,
   arm TEXT, action TEXT, segment TEXT, propensity REAL, delivered INTEGER, cost REAL);

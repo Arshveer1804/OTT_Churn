@@ -2,10 +2,13 @@
 // Routing and the storyline order.
 
 const STORY = [
-  ["home", "Home"], ["how", "How it works"], ["ontology", "Ontology"], ["cockpit", "Cockpit"], ["predict", "Predictive analytics"], ["graph", "Live graph"],
-  ["customers", "At-risk customers"], ["insights", "Insights"], ["content", "Content impact"],
+  ["home", "Home"], ["market", "Market"], ["ontology", "Ontology"], ["programming", "Content"], ["monetise", "Monetisation"],
+  ["acquire", "Acquisition"], ["retain", "Retention"], ["cockpit", "Cockpit"], ["predict", "Predictive analytics"], ["graph", "Live graph"],
+  ["customers", "At-risk customers"], ["insights", "Insights"], ["content", "Content impact"], ["how", "How it works"],
   ["proof", "Evidence"], ["pilot", "Value & pilot"],
 ];
+// Pages without their own nav link light up their section's link.
+const NAV_GROUP = { cockpit: "retain", predict: "retain", graph: "retain", customers: "retain", insights: "retain", content: "programming", how: "proof" };
 const ALIASES = { overview: "cockpit", dashboard: "cockpit", accounts: "customers", account: "customer", models: "proof" };
 let visit = 0, current = "home";
 
@@ -15,7 +18,8 @@ async function route() {
   let [page = "home", id] = path.split("/");
   page = ALIASES[page] || page || "home";
   const pages = {
-    home: homePage, how: howPage, ontology: ontologyPage, cockpit: () => cockpitPage(id), predict: predictPage, graph: () => graphPage(id),
+    home: homePage, market: marketPage, programming: () => programmingPage(params), monetise: monetisePage, acquire: acquirePage, retain: retainPage,
+    how: howPage, ontology: ontologyPage, cockpit: () => cockpitPage(id), predict: predictPage, graph: () => graphPage(id),
     customers: () => customersPage(params), customer: () => customerPage(id), insights: insightsPage,
     content: () => contentPage(id), proof: proofPage, pilot: pilotPage,
   };
@@ -24,7 +28,7 @@ async function route() {
   const mine = ++visit;
   state.cleanup.splice(0).forEach((stop) => stop());
   document.querySelectorAll("nav a").forEach((a) =>
-    a.hash === `#${current}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    a.hash === `#${NAV_GROUP[current] || current}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   tip.hidden = true;
   try {
     const content = await pages[page]();

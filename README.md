@@ -1,14 +1,19 @@
 # OTT Churn
 
-**Kortex** is a knowledge graph–powered customer intelligence prototype:
-churn prediction and retention for a streaming subscription service.
+**Kortex** is a knowledge graph–powered customer intelligence prototype for a
+streaming service. It answers four questions on a synthetic panel weighted to
+Sony LIV's public size: what content to acquire, commission and promote; whom to
+monetise through ads or subscription and what each is worth; which acquisition
+channels bring people who stay; and who will churn, why, and what keeps them.
+Churn is built end to end. The client storyline is in
+[docs/storyline.md](docs/storyline.md).
 
 > **All subscribers, viewing and results here are synthetic.** The patterns come
 > from assumptions written into the generators, so they are useful for building
 > and testing the workflow but say nothing about real subscribers.
 >
-> Unofficial prototype, not affiliated with or endorsed by Sony LIV. Some title
-> names come from its public home page; see
+> Unofficial prototype, not affiliated with or endorsed by Sony LIV. Title names come
+> from its public site and announcements, and market facts carry their sources; see
 > [the content catalogue](docs/platform.md#content-catalogue).
 
 ## Platform quick start

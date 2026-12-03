@@ -232,3 +232,17 @@ td.heat b { display: block; } td.heat small { color: var(--ink); }
   .hero { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* strategy pages */
+.note { margin: 0; padding: 10px 14px; border: 1px dashed var(--grid); border-radius: 12px; color: var(--ink-2); font-size: 14px; }
+.note b { color: var(--warning); }
+.pill.rec { font-weight: 600; }
+.pill.rec.ok { border-color: var(--teal); color: var(--teal); }
+.pill.rec.focus { border-color: var(--violet); color: #c4b5fd; }
+.pill.rec.warning { border-color: var(--warning); color: var(--warning); }
+.pill.rec.plain { color: var(--ink-2); }
+details.method { align-self: start; padding: 16px 20px; border: 1px solid var(--grid); border-radius: 16px; background: var(--surface); }
+details.method summary { font-weight: 700; }
+.timeline.wide { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.tile small a { color: var(--ink-2); }
+.page-programming .chips { flex-wrap: wrap; overflow: visible; }

@@ -25,7 +25,9 @@ function heroGraph() {
 }
 
 async function homePage() {
-  const [data] = await Promise.all([api("/api/dashboard")]);
+  const [data, plan] = await Promise.all([api("/api/dashboard"), strategy()]);
+  const fact = (label) => plan.market.facts.find((f) => f.label === label);
+  const sc = plan.scale;
   const graph = state.overview.graph;
   const links = Object.values(graph.relations).reduce((a, b) => a + b, 0);
   return [
@@ -33,19 +35,33 @@ async function homePage() {
       h("div", {}, h("p", { class: "eyebrow" }, "Kortex · The brain over your customer data"),
         h("h1", {}, "What should we show this viewer next, ", h("span", { class: "grad" }, "and will it keep them?")),
         h("p", { class: "lead" }, "Kortex is a customer intelligence platform for streaming businesses. It connects viewing, content, billing, acquisition and playback quality in one knowledge graph, so a single question about one subscriber, household or cohort gets an answer with its reason. Today the demo goes deepest on churn: who is about to leave, why, and what to do next."),
-        h("div", { class: "actions" }, h("a", { class: "button", href: "#graph" }, "Watch it work ›"),
-          h("a", { class: "button ghost", href: "#how" }, "How it works"))),
+        h("div", { class: "actions" }, h("a", { class: "button", href: "#market" }, "Start with the market ›"),
+          h("a", { class: "button ghost", href: "#graph" }, "Watch it work"))),
       heroGraph()),
-    section("One question behind everything", "Four problems, one question",
+    section("Act 1 · The market moment", "Big, crowded, and shaped by the sports calendar",
+      tiles([["India OTT audience", fact("India OTT audience").value, fact("India OTT audience").source],
+        ["Paid OTT subscriptions", fact("Active paid OTT subscriptions").value, fact("Active paid OTT subscriptions").source],
+        ["Sony LIV paid subscribers", fact("Paid subscribers").value, "last public figure, May 2023"],
+        ["New distribution", "Prime Video add-on", "from 21 October 2026"]]),
+      h("p", { class: "muted" }, "Champions League nights, a cricket tour just ended, UFC on Sunday mornings, Asia Cup seven months away, regional originals and a free tier with ads. Every tournament that ends takes subscribers with it. ",
+        h("a", { href: "#market" }, "See the market, partnerships and reviews ›"))),
+    section("Act 2 · Four questions", "Four problems, one question",
       h("blockquote", {}, "For a particular user, profile, household or cohort, what content or experience should the platform present next, through which surface and commercial model, to maximise expected long-term contribution while maintaining user experience?"),
       features([
-        ["film", "Content", "What should we acquire, commission and promote?", h("a", { href: "#content" }, "See content impact ›")],
-        ["data", "Monetisation", "Who can be monetised, by ads or subscription, and what is their lifetime value?", h("a", { href: "#pilot" }, "See value and pilot ›")],
-        ["act", "Acquisition", "Which channels bring high-quality incremental users?", h("a", { href: "#ontology" }, "See channels ›")],
-        ["graph", "Retention", "Who is likely to churn, why, and what will retain them? This is the part built end to end.", h("a", { href: "#graph" }, "Watch it work ›")],
+        ["film", "1 · Content", "What should we acquire, commission and promote? Each title judged on the subscribers it brings in and the ones it keeps.", h("a", { href: "#programming" }, "See the title decisions ›")],
+        ["data", "2 · Monetisation", "Who should see ads and who should be asked to pay, and what is each worth over their lifetime?", h("a", { href: "#monetise" }, "See ads versus subscription ›")],
+        ["act", "3 · Acquisition", "Which channels bring people who stay and pay, not just sign up?", h("a", { href: "#acquire" }, "See value by channel ›")],
+        ["graph", "4 · Retention", "Who is likely to leave, why, and what will keep them? This is the part built end to end.", h("a", { href: "#retain" }, "See retention ›")],
       ]),
       h("p", { class: "muted" }, "The questions share one vocabulary of seven domains: customer, content, consumption, monetisation, acquisition, retention, and experience and device. ",
         h("a", { href: "#ontology" }, "Read the ontology ›"))),
+    section("Act 3 · At Sony LIV scale", "A synthetic panel, weighted to the real size",
+      tiles([["Paid subscribers simulated", whole(sc.paid_sample), `each stands for ${whole(Math.round(sc.paid_weight))}`],
+        ["Free viewers simulated", whole(sc.free_sample), `each stands for ${whole(Math.round(sc.free_weight))} (assumed base)`],
+        ["Subscription revenue at scale", crore(sc.paid_revenue_12m_cr), `reported: ${crore(sc.spni_subscription_income_cr.value)}, SPNI FY26`],
+        ["Free-tier ad revenue at scale", crore(sc.free_ad_revenue_12m_cr), "assumed CPMs and ad load"]]),
+      h("p", { class: "muted" }, "Every person in the simulation is made up. The weights, costs and partner shares are stated assumptions a client would replace with their own numbers. ",
+        h("a", { href: "#market" }, "See the calibration ›"))),
     section("The retention problem", "Churn is not one event. It is several different ones.",
       features([
         ["cricket", "The tournament ends", "A subscriber who joined for one competition may have no reason to stay once it is over."],
@@ -55,7 +71,7 @@ async function homePage() {
       ])),
     section("Why it gets missed", "The same drop in watch time can mean four different things.",
       h("p", { class: "lead" }, "A single risk score cannot tell an ended season from a broken stream or a failing card. Relationships between subscribers, titles, events, plans and service problems can, so the reason travels with the score.")),
-    section("Our approach", "Understand, predict, act and prove.",
+    section("Act 4 · Our approach", "Understand, predict, act and prove.",
       features([
         ["graph", "Understand", "A knowledge graph links each subscriber to what they watch, pay and experience.", h("a", { href: "#graph" }, "See the graph ›")],
         ["predict", "Predict", "Models score each renewal using only what was known at the time.", h("a", { href: "#predict" }, "See the predictions ›")],

@@ -16,50 +16,112 @@ import sqlite3
 from . import config as cfg
 from . import policy
 
-LANGUAGES = {"Hindi": 50, "Tamil": 15, "Telugu": 13, "Marathi": 12, "Malayalam": 10}
-SPORTS = {"cricket": 60, "football": 20, "tennis": 10, "combat": 10}
+LANGUAGES = {"Hindi": 46, "Tamil": 14, "Telugu": 12, "Malayalam": 10, "Marathi": 9, "Bengali": 9}
+SPORTS = {"cricket": 55, "football": 22, "combat": 17, "golf": 6}
 
 ALWAYS = [("2024-01-01", "2027-12-31")]  # runs throughout the simulation
 
-# content_id: (title, sport, featured, windows). All dates are assumptions.
+# "Featured" titles are real: seen on sonyliv.com on 3 December 2026 or in public
+# announcements. Their run dates, genres where not shown, and every cost below are
+# assumptions for simulation, not Sony LIV's schedule or spend. Other titles are invented.
+
+# content_id: (title, sport, featured, windows)
 TOURNAMENTS = {
     "t_nz_tour": ("India Tour of New Zealand 2026", "cricket", True, [("2026-11-19", "2026-12-14")]),
-    "t_ucl": ("UEFA Champions League", "football", True, [("2024-09-17", "2025-05-31"), ("2025-09-16", "2026-05-30"), ("2026-09-15", "2027-05-29")]),
-    "t_isl": ("Indian Super League", "football", True, [("2025-02-01", "2025-04-12"), ("2026-02-14", "2026-05-17"), ("2026-10-10", "2027-04-25")]),
-    "t_ufc": ("UFC", "combat", True, [("2025-02-01", "2025-04-30"), ("2025-10-01", "2025-12-15"), ("2026-02-01", "2026-04-30"), ("2026-10-01", "2026-12-15")]),
-    "t_monsoon": ("Monsoon Cricket Cup", "cricket", False, [("2025-06-05", "2025-07-20"), ("2026-06-04", "2026-07-19"), ("2027-06-03", "2027-07-18")]),
+    "t_monsoon": ("India Tour of Ireland 2026", "cricket", True, [("2026-06-26", "2026-07-05")]),
     "t_winter": ("Winter Cricket Series", "cricket", False, [("2025-01-08", "2025-02-12"), ("2025-11-18", "2025-12-20")]),
-    "t_continental": ("Continental Cricket Trophy", "cricket", False, [("2025-09-08", "2025-09-28"), ("2026-03-02", "2026-03-30"), ("2026-09-07", "2026-09-27"), ("2027-02-01", "2027-02-28")]),
-    "t_clay": ("Clay Court Open", "tennis", False, [("2025-05-25", "2025-06-08"), ("2026-05-24", "2026-06-07"), ("2027-05-23", "2027-06-06")]),
+    "t_continental": ("Continental Cricket Trophy", "cricket", False, [("2025-09-08", "2025-09-28"), ("2026-03-02", "2026-03-30"), ("2026-09-07", "2026-09-27")]),
+    "t_asia_cup": ("Asia Cup 2027", "cricket", True, [("2027-06-15", "2027-07-20")]),
+    "t_asian_games": ("Asian Games 2026", "cricket", True, [("2026-09-19", "2026-10-04")]),
+    "t_ucl": ("UEFA Champions League", "football", True, [("2024-09-17", "2025-05-31"), ("2025-09-16", "2026-05-30"), ("2026-09-15", "2027-05-29")]),
+    "t_uel": ("UEFA Europa & Conference League", "football", True, [("2024-09-25", "2025-05-28"), ("2025-09-24", "2026-05-27"), ("2026-09-24", "2027-05-26")]),
+    "t_isl": ("Indian Super League", "football", True, [("2025-02-01", "2025-04-12"), ("2026-02-14", "2026-05-17"), ("2026-10-10", "2027-04-25")]),
+    "t_ufc": ("UFC", "combat", True, ALWAYS),
+    "t_wwe": ("WWE", "combat", True, ALWAYS),
+    "t_liv_golf": ("LIV Golf 2026", "golf", True, [("2025-02-06", "2025-08-24"), ("2026-03-19", "2026-08-23")]),
 }
 
 # content_id: (title, genre, language, collection, featured, windows)
 SERIES = {
-    "s_gullak": ("Gullak", "comedy", "Hindi", "Originals", True, [("2025-08-01", "2025-09-19"), ("2026-12-11", "2027-01-29")]),
-    "s_undekhi": ("Undekhi", "thriller", "Hindi", "Originals", True, [("2025-05-09", "2025-06-27"), ("2026-10-30", "2026-12-18")]),
-    "s_maharani": ("Maharani", "drama", "Hindi", "Originals", True, [("2025-03-07", "2025-04-25"), ("2026-05-01", "2026-06-19"), ("2027-04-02", "2027-05-21")]),
+    # Hindi originals
     "s_scam": ("Scam 1992: The Harshad Mehta Story", "drama", "Hindi", "Originals", True, ALWAYS),
-    "s_hunt": ("The Hunt", "thriller", "Hindi", "Originals", True, [("2025-07-04", "2025-08-15"), ("2026-07-03", "2026-08-14")]),
+    "s_rocket": ("Rocket Boys", "drama", "Hindi", "Originals", True, ALWAYS),
+    "s_undekhi": ("Undekhi: The Final Battle", "thriller", "Hindi", "Originals", True, [("2025-05-09", "2025-06-27"), ("2026-05-01", "2026-06-19")]),
+    "s_maharani": ("Maharani", "drama", "Hindi", "Originals", True, [("2025-03-07", "2025-04-25"), ("2026-05-01", "2026-06-19"), ("2027-02-05", "2027-03-26")]),
+    "s_gullak": ("Gullak", "comedy", "Hindi", "Originals", True, [("2025-08-01", "2025-09-19"), ("2026-12-11", "2027-01-29")]),
+    "s_hunt": ("The Hunt: The Rajiv Gandhi Assassination Case", "thriller", "Hindi", "Originals", True, [("2025-07-04", "2025-08-15"), ("2026-07-03", "2026-08-14")]),
+    "s_eyes": ("Eyes", "thriller", "Hindi", "Originals", True, [("2026-11-27", "2027-01-15")]),
+    "s_freedom": ("Freedom at Midnight", "drama", "Hindi", "Originals", True, [("2026-01-09", "2026-02-27")]),
+    "s_jl50": ("JL50", "thriller", "Hindi", "Originals", True, ALWAYS),
+    "s_your_honor": ("Your Honor", "drama", "Hindi", "Originals", True, ALWAYS),
+    "s_shantit": ("Shantit Kranti", "comedy", "Hindi", "Originals", True, [("2025-10-10", "2025-11-28")]),
+    "s_college": ("College Romance", "comedy", "Hindi", "Originals", True, ALWAYS),
+    # Regional originals and shows
+    "s_kuttram": ("Kuttram Purindhavan", "thriller", "Tamil", "Regional", True, [("2025-12-05", "2026-01-23")]),
+    "s_iru": ("Iru Dhuruvam 2", "thriller", "Tamil", "Regional", True, ALWAYS),
+    "s_notebook": ("Notebook 90s", "drama", "Tamil", "Regional", True, [("2026-11-23", "2027-05-31")]),
+    "s_masterchef": ("Celebrity MasterChef Tamil", "reality", "Tamil", "Regional", True, [("2026-11-15", "2027-02-28")]),
+    "s_mayasabha": ("Mayasabha", "drama", "Telugu", "Regional", True, [("2025-08-07", "2025-09-25")]),
+    "s_jazz": ("Jazz City", "drama", "Bengali", "Regional", True, [("2026-02-06", "2026-03-27")]),
+    "s_bhoot": ("Bhoot Ginni Jilipilata", "drama", "Bengali", "Regional", True, [("2026-11-20", "2027-06-30")]),
+    "s_konhonaar": ("Kon Honaar Crorepati", "game show", "Marathi", "Regional", True, [("2026-11-02", "2027-02-26")]),
+    # Hindi TV, free with ads
     "s_kbc": ("Kaun Banega Crorepati", "game show", "Hindi", "TV shows", True, [("2025-08-11", "2025-12-26"), ("2026-08-10", "2026-12-25")]),
     "s_tmkoc": ("Taarak Mehta Ka Ooltah Chashmah", "comedy", "Hindi", "TV shows", True, ALWAYS),
-    "s_gameshow": ("Indian Game Show", "game show", "Hindi", "TV shows", True, [("2025-10-04", "2026-01-31"), ("2026-10-03", "2027-01-30")]),
-    "s_hastinapur": ("Hastinapur Ke Veer", "drama", "Hindi", "TV shows", True, ALWAYS),
+    "s_idol": ("Indian Idol", "reality", "Hindi", "TV shows", True, [("2025-10-18", "2026-03-29"), ("2026-10-17", "2027-03-28")]),
     "s_pushpa": ("Pushpa Impossible", "drama", "Hindi", "TV shows", True, ALWAYS),
-    "s_harbour": ("Harbour Files", "thriller", "Tamil", "Regional", False, [("2025-04-11", "2025-05-30"), ("2026-10-23", "2026-12-18")]),
-    "s_startup": ("Startup Street", "drama", "Tamil", "Regional", False, [("2026-01-09", "2026-02-27"), ("2027-01-08", "2027-02-26")]),
-    "s_deccan": ("Deccan Heist", "action", "Telugu", "Regional", False, [("2025-06-13", "2025-08-01"), ("2026-09-04", "2026-10-23"), ("2027-03-05", "2027-04-23")]),
-    "s_chawl": ("Chawl Diaries", "comedy", "Marathi", "Regional", False, [("2025-02-14", "2025-04-04"), ("2026-04-10", "2026-05-29"), ("2027-01-15", "2027-03-05")]),
-    "s_coast": ("Coastline Murders", "thriller", "Malayalam", "Regional", False, [("2025-07-04", "2025-08-22"), ("2026-12-04", "2027-01-22")]),
+    "s_maddam": ("Maddam Sir", "comedy", "Hindi", "TV shows", True, ALWAYS),
 }
 
 # New film releases. A film's window is how long it counts as new; it never "ends".
 FILMS = {
     "f_hanuman": ("Hanuman Ansh", "drama", "Hindi", [("2026-11-13", "2027-01-31")]),
-    "f_anbil": ("Anbil Avan", "drama", "Tamil", [("2026-11-06", "2027-01-15")]),
+    "f_anbil": ("Anbil Avan", "thriller", "Tamil", [("2026-11-06", "2027-01-15")]),
     "f_meesaya": ("Meesaya Murukku 2", "comedy", "Tamil", [("2026-10-30", "2027-01-10")]),
     "f_immortal": ("Immortal", "thriller", "Tamil", [("2026-11-20", "2027-01-31")]),
-    "f_dc": ("DC", "action", "Tamil", [("2026-11-27", "2027-02-07")]),
+    "f_summer": ("Summer Holidays", "drama", "Telugu", [("2026-12-04", "2027-02-14")]),
+    "f_desu": ("DeSu 7", "action", "Bengali", [("2026-12-04", "2027-02-14")]),
+    "f_aaram": ("Aaram", "thriller", "Malayalam", [("2026-12-11", "2027-02-21")]),
+    "f_gymkhana": ("Alappuzha Gymkhana", "comedy", "Malayalam", [("2025-06-05", "2025-08-31")]),
+    "f_narivetta": ("Narivetta", "thriller", "Malayalam", [("2025-07-11", "2025-09-30")]),
+    "f_maranamass": ("Maranamass", "comedy", "Malayalam", [("2025-05-15", "2025-07-31")]),
+    "f_kalamkaval": ("Kalamkaval", "thriller", "Malayalam", [("2026-01-16", "2026-03-31")]),
+    "f_athiradi": ("Athiradi", "action", "Malayalam", [("2026-06-12", "2026-08-31")]),
+    "f_karakkam": ("Karakkam", "comedy", "Malayalam", [("2026-09-18", "2026-11-30")]),
 }
+
+# Free (ad-supported) titles; everything else is premium. Seen as uncrowned on the
+# site on 3 December 2026 where visible, otherwise assumed. Live sport is premium.
+FREE_TIER = {"s_kbc", "s_tmkoc", "s_idol", "s_pushpa", "s_maddam", "s_notebook", "s_bhoot", "s_konhonaar",
+             "s_masterchef", "s_kuttram"}
+
+# Assumed annual cost to Sony LIV in rupees crore: rights allocated to digital, a
+# season's production or licence, or the digital cost of a broadcast show. Reported
+# deal values are used where they exist (UEFA about US$40 million over three seasons,
+# split between the two UEFA lines here); the digital share of sports rights is 40%.
+DIGITAL_SHARE = 0.4
+COSTS = {
+    "t_nz_tour": (60 * DIGITAL_SHARE, "rights, assumed"), "t_monsoon": (15 * DIGITAL_SHARE, "rights, assumed"),
+    "t_winter": (40 * DIGITAL_SHARE, "rights, assumed"), "t_continental": (35 * DIGITAL_SHARE, "rights, assumed"),
+    "t_asia_cup": (0, "2027 event, not yet expensed"), "t_asian_games": (40 * DIGITAL_SHARE, "rights, assumed"),
+    "t_ucl": (85 * DIGITAL_SHARE, "reported UEFA deal, split assumed"), "t_uel": (28 * DIGITAL_SHARE, "reported UEFA deal, split assumed"),
+    "t_isl": (12.5 * DIGITAL_SHARE, "reported two-season value, assumed"), "t_ufc": (25 * DIGITAL_SHARE, "rights, assumed"),
+    "t_wwe": (60 * DIGITAL_SHARE, "rights, assumed"), "t_liv_golf": (8 * DIGITAL_SHARE, "rights, assumed"),
+    "s_scam": (4, "library amortisation"), "s_rocket": (4, "library amortisation"), "s_undekhi": (28, "season production"),
+    "s_maharani": (30, "season production"), "s_gullak": (14, "season production"), "s_hunt": (26, "season production"),
+    "s_eyes": (24, "season production"), "s_freedom": (40, "season production"), "s_jl50": (2, "library amortisation"),
+    "s_your_honor": (3, "library amortisation"), "s_shantit": (12, "season production"), "s_college": (2, "library amortisation"),
+    "s_kuttram": (8, "season production"), "s_iru": (3, "library amortisation"), "s_notebook": (5, "digital cost of TV show"),
+    "s_masterchef": (6, "digital cost of TV show"), "s_mayasabha": (10, "season production"), "s_jazz": (6, "season production"),
+    "s_bhoot": (3, "digital cost of TV show"), "s_konhonaar": (4, "digital cost of TV show"), "s_kbc": (12, "digital cost of TV show"),
+    "s_tmkoc": (6, "digital cost of TV show"), "s_idol": (8, "digital cost of TV show"), "s_pushpa": (2, "digital cost of TV show"),
+    "s_maddam": (1, "digital cost of TV show"), "f_hanuman": (18, "film licence"), "f_anbil": (6, "film licence"),
+    "f_meesaya": (5, "film licence"), "f_immortal": (6, "film licence"), "f_summer": (3, "film licence"), "f_desu": (4, "film licence"),
+    "f_aaram": (4, "film licence"), "f_gymkhana": (7, "film licence"), "f_narivetta": (6, "film licence"),
+    "f_maranamass": (4, "film licence"), "f_kalamkaval": (9, "film licence"), "f_athiradi": (5, "film licence"),
+    "f_karakkam": (4, "film licence"), "l_crunchyroll": (6, "anime licence"),
+}
+LIBRARY_COST = (2, "library, assumed")
 
 LIBRARY_GENRES = ["movies", "kids", "documentary"]
 
@@ -106,8 +168,22 @@ def content_catalogue():
         for genre in LIBRARY_GENRES:
             add(f"l_{language.lower()}_{genre}", "library", f"{language} {genre} library",
                 genre, language, None, "Library", False, [])
-    add("l_crunchyroll", "library", "Crunchyroll", "anime", None, None, "Library", True, [])
+    add("l_crunchyroll", "library", "Crunchyroll anime", "anime", None, None, "Library", True, [])
     return content, calendar
+
+
+def content_economics():
+    """Rows for content_economics: (content_id, tier, origin, annual_cost_crore, cost_basis)."""
+    rows = []
+    for row in content_catalogue()[0]:
+        cid, kind, collection = row[0], row[1], row[6]
+        origin = {"tournament": "sports rights", "film": "licensed film", "library": "library"}.get(kind)
+        if kind == "series":
+            origin = "original" if collection in ("Originals", "Regional") and cid not in FREE_TIER else "tv show"
+        tier = "free" if cid in FREE_TIER or (kind == "library" and cid != "l_crunchyroll") else "premium"
+        cost, basis = COSTS.get(cid, LIBRARY_COST)
+        rows.append((cid, tier, origin, round(cost, 2), basis))
+    return rows
 
 
 class Simulator:
@@ -151,12 +227,15 @@ class Simulator:
             "tournaments": [c for c, t in TOURNAMENTS.items() if t[1] == sport],
             "series": rng.sample(local, 2) + [rng.choice(films)],
         }
-        owner = pick(rng, {"direct": 75, "prime_video": 8, "telco": 12, "aggregator": 5})
+        owner = pick(rng, self.config["scale"]["billing_mix"])
         live_now = [c for c in person["tournaments"] if self.live(c, signup)]
         if live_now and rng.random() < person["sports"] + 0.2:
             acquired = rng.choice(live_now)
         else:
-            acquired = rng.choice(person["series"][:2])  # series, not the film
+            # A title the person likes that is new or on air when they join, else one of their series.
+            fresh = [c for c in person["series"] if self.live(c, signup) and self.windows[c] != [(cfg.day(a), cfg.day(b)) for a, b in ALWAYS]]
+            on_air = [c for c in person["series"][:2] if self.live(c, signup)]
+            acquired = rng.choice(fresh or on_air or [f"l_{language.lower()}_movies"])
         adult = 1 if rng.random() > 0.02 else 0
         consent = 1 if rng.random() < 0.82 else 0
         person["targetable"] = bool(adult and consent)
@@ -210,7 +289,7 @@ class Simulator:
             discount = 0.0
             if number == 1 and direct and rng.random() < 0.18:
                 discount = round(plan["price"] * 0.2, 2)
-            amount = plan["price"] - discount
+            amount = round((plan["price"] - discount) * self.config["scale"]["partner_realisation"][owner], 2)
             self.rows["subscription_period"].append(
                 (period_id, uid, plan_id, start, end, amount, discount, owner, mandate, auto))
             if direct:
@@ -374,12 +453,16 @@ def generate(db_path, config, accounts=None, seed=None):
         insert(db, "dim_plan", [(p["plan_id"], p["name"], p["price"], p["period_days"]) for p in config["plans"]])
         insert(db, "dim_content", content)
         insert(db, "content_calendar", calendar)
+        insert(db, "content_economics", content_economics())
         for index in range(1, (accounts or dataset["accounts"]) + 1):
             simulator.account(index)
         simulator.spend()
         for table, rows in simulator.rows.items():
             insert(db, table, rows)
         counts = {table: len(rows) for table, rows in simulator.rows.items()}
+        from . import avod  # imported here: avod imports this module
+        counts.update(avod.generate(db, config, dataset["seed"] if seed is None else seed,
+                                    count=None if accounts is None else max(500, accounts)))
     db.close()
     return counts
 

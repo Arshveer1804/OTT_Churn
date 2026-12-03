@@ -151,7 +151,7 @@ async function contentPage(id) {
     const members = items.filter((i) => i.collection === name);
     return members.length > 0 && card(name, null, h("div", { class: "rail" }, members.map((i) =>
       h("a", { class: "poster", href: `#content/${i.id}`, "aria-current": i.id === selected ? "true" : null },
-        artwork(i), h("span", { class: i.featured ? "badge" : "badge plain" }, i.featured ? "Featured" : "Invented"), h("strong", {}, i.title),
+        artwork(i), h("span", { class: i.featured ? "badge" : "badge plain" }, i.featured ? "Real title" : "Invented"), h("strong", {}, i.title),
         h("span", {}, `${i.followers} followers`, h("br"), i.on_air ? `On air to ${i.ends}` : `Starts ${i.starts}`)))));
   });
   return [
@@ -167,6 +167,6 @@ async function contentPage(id) {
           impact.top_accounts.map((a) => [accountLink(a.user_id), pct(a.p_voluntary), pct(a.share, 0), a.alternative || "None"]))
           : h("p", { class: "muted" }, "None."))),
     h("details", {}, h("summary", {}, "All titles as a table"), table(["Title", "Source", "Type", "Window", "Followers"],
-      items.map((i) => [h("a", { href: `#content/${i.id}` }, i.title), i.featured ? "Featured" : "Invented", i.kind, `${i.starts} to ${i.ends}`, i.followers]))),
+      items.map((i) => [h("a", { href: `#content/${i.id}` }, i.title), i.featured ? "Real title" : "Invented", i.kind, `${i.starts} to ${i.ends}`, i.followers]))),
   ];
 }

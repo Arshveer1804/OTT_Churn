@@ -53,6 +53,7 @@ def export(platform, out):
     save("content", platform.content())
     save("customers", queue)  # the browser applies the filters
     save("models", platform.meta["models"])
+    save("strategy", platform.meta["strategy"])
     save("experiments", platform.meta["experiments"])
     save("assets", {})
 
