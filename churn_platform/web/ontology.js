@@ -118,7 +118,9 @@ function retentionKpiTable() {
     e && ["Incremental retention rate lift", `${signed(e.lift)} (${signed(e.low)} to ${signed(e.high)})`,
       `Treatment minus control, 95% interval, ${e.verdict}. This mixes a segment that was helped with one that was harmed; the next table splits them.`],
     e && ["Cost per retained subscriber", e.cost_per_retained === null ? "No net gain" : rupees(e.cost_per_retained),
-      `Test spend ${rupees(e.spend)} divided by about ${whole(Math.round(e.incremental_retained))} extra renewals. Simulated unit cost, not a real rate.`],
+      e.cost_per_retained === null
+        ? `Test spend ${rupees(e.spend)}; across all segments the recommendation kept no extra subscribers, so there is no cost per retained subscriber. The segment table shows where it worked.`
+        : `Test spend ${rupees(e.spend)} divided by about ${whole(Math.round(e.incremental_retained))} extra renewals. Simulated unit cost, not a real rate.`],
     ["Win-back conversion rate", pct(k.win_back.rate), `${whole(k.win_back.returned)} of ${whole(k.win_back.lapses)} lapses returned within 180 days.`],
     ["Churn risk score (mean voluntary)", pct(k.mean_p_voluntary), `Average modelled chance of choosing to leave across ${whole(k.scored)} scored renewals.`],
     ["Renewal probability score (mean)", pct(k.mean_renewal_probability), "One minus the voluntary and involuntary loss probabilities, averaged."],
@@ -128,7 +130,7 @@ function retentionKpiTable() {
     table(["Segment", "Acted on", "Retention (act)", "Retention (control)", "Lift (95% interval)", "Verdict", "Cost per retained"],
       k.segments.map((g) => [capital(words(g.segment)), whole(g.treatment_n), pct(g.treatment_retention), pct(g.control_retention),
         `${signed(g.lift)} (${signed(g.low)} to ${signed(g.high)})`, g.verdict, g.cost_per_retained !== null ? rupees(g.cost_per_retained) : g.verdict === "increases loss" ? "None: it lost subscribers" : "Not established"])),
-    h("p", { class: "muted" }, "Only one randomized test exists in this simulation, so these KPIs cover that one intervention. A payment-retry or offer test would need its own control group.")];
+    h("p", { class: "muted" }, "Each recommendation is an in-app message at a simulated ₹0.20, so the cost per subscriber kept is small. Only one randomized test exists in this simulation, so these KPIs cover that one intervention. A payment-retry or offer test would need its own control group.")];
 }
 
 /* Acquisition channels measured from the synthetic context table. */

@@ -11,7 +11,7 @@ TARGETS = ("voluntary", "involuntary")
 def rules_score(target, f):
     """M0 baseline: a points score, not a probability."""
     if target == "involuntary":
-        return 2.0 * min(f["pay_failures_90d"], 2) + 0.5 * f["mandate_upi"]
+        return 2.0 * min(f["pay_failures_90d"], 2) + 2.0 * f["payment_warning"] + 0.5 * f["mandate_upi"]
     return 1.5 * f["dormant"] + 1.0 * f["discounted"] + 1.0 * (f["followed_ending"] or f["followed_ended"])
 
 

@@ -281,6 +281,7 @@ class Simulator:
         auto = 0 if mandate == "prepaid" else 1
         start, number, mood = signup, 0, 1.0
         history = []  # sessions as (day, content_id, minutes)
+        pay = random.Random(f"pay:{self.seed}:{uid}")  # own stream: payment warnings change nothing else
 
         while start <= self.end:
             number += 1
@@ -295,6 +296,8 @@ class Simulator:
             if direct:
                 self.rows["payment_attempt"].append(
                     (f"{period_id}-paid", uid, period_id, start, "success", amount, 0))
+
+            warned = self.payment_warning(pay, uid, mandate, start, end, plan["period_days"])
 
             mood = min(1.6, max(0.15, mood * rng.lognormvariate(0, 0.25)))
             if rng.random() < 0.10:
@@ -327,6 +330,8 @@ class Simulator:
                 fail_rate = {"upi_autopay": 1.3, "card": 1.0, "app_store": 0.6}.get(mandate, 0)
                 if end <= self.end and rng.random() < (1 - person["reliability"]) * fail_rate:
                     next_start = self.recover(uid, period_id, end, amount)
+                elif end <= self.end and warned and pay.random() < 0.55:  # warning not acted on
+                    next_start = self.recover(uid, period_id, end, amount, rng=pay, chance=0.35)
 
             if end > self.end:
                 return
@@ -420,11 +425,26 @@ class Simulator:
             1 if treated else 0, 0.2 if treated else 0.0))
         return effect if treated else 0.0
 
-    def recover(self, uid, period_id, end, amount):
+    def payment_warning(self, pay, uid, mandate, start, end, days):
+        """Observable warning before renewal: a card that expires in the period, or a UPI
+        mandate paused or capped below the price. Planted: unresolved warnings make the
+        renewal fail more often. Returns True when a warning was raised."""
+        if mandate == "card":
+            warned, kind, lead = pay.random() < days / 1460, "card_expiring", 30  # cards last about four years
+        elif mandate == "upi_autopay":
+            warned, kind, lead = pay.random() < (0.10 if days > 100 else 0.03), "mandate_paused", pay.randint(5, 40)
+        else:
+            return False
+        when = max(start, end - lead)
+        if warned and when <= self.end:
+            self.rows["subscription_event"].append((uid, when, kind, when))
+        return warned
+
+    def recover(self, uid, period_id, end, amount, rng=None, chance=0.55):
         """Failed renewal: first attempt plus retries. Returns next start or None."""
-        rng = self.rng
+        rng = rng or self.rng
         self.rows["subscription_event"].append((uid, end, "payment_failed", end))
-        recovers = rng.random() < 0.55
+        recovers = rng.random() < chance
         success_on = rng.randint(1, 3)
         for retry in range(self.config["payment"]["max_attempts"]):
             when = end + retry * 3

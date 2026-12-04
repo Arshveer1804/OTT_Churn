@@ -11,6 +11,7 @@
   },
   "signals": {
     "recent_payment_failure": {"label": "Payment failed in last 90 days", "reason": "payment", "features": ["pay_failures_90d"]},
+    "payment_warning": {"label": "Card expiring or UPI mandate paused before renewal", "reason": "payment", "features": ["payment_warning"]},
     "new_low_start": {"label": "First period, little watched in week 1", "reason": "onboarding", "features": ["first_period", "first_week_hours"]},
     "dormant": {"label": "No recent play", "reason": "disengagement", "features": ["days_since_play", "dormant"]},
     "viewing_drop": {"label": "Viewing down against prior weeks", "reason": "disengagement", "features": ["trend_7_vs_28", "hours_7", "hours_30", "active_days_30"]},
@@ -18,7 +19,7 @@
     "discounted": {"label": "Joined or renewed on a discount", "reason": "price", "features": ["discounted"]},
     "poor_playback": {"label": "Rebuffering or start failures", "reason": "quality", "features": ["rebuffer_pct_30", "error_rate_30"]},
     "open_ticket": {"label": "Recent support ticket", "reason": "support", "features": ["tickets_30d", "open_ticket"]},
-    "billing_setup": {"label": "Plan, mandate and tenure", "reason": "billing_context", "features": ["annual", "mandate_upi", "mandate_card", "mandate_app_store", "auto_renew", "renewal_number", "prior_lapses", "days_to_renewal"]}
+    "billing_setup": {"label": "Plan, mandate and tenure", "reason": "billing_context", "features": ["annual", "mandate_upi", "mandate_card", "mandate_app_store", "auto_renew", "renewal_number", "annual_renewed", "prior_lapses", "days_to_renewal"]}
   },
   "actions": {
     "payment_fix_link": {"label": "Send one-tap payment fix link", "kind": "message", "reason": "payment", "priority": 1},

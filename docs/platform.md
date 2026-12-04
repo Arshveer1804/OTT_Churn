@@ -112,6 +112,13 @@ pages is in [storyline.md](storyline.md).
   and the share of list price that partners pass on are assumptions, tuned so
   simulated subscription revenue lands near SPNI's reported FY26 subscription
   income (₹3,254 crore, which also includes TV). The site shows the check.
+- **Payment warnings.** Card mandates can show a card expiring before renewal and
+  UPI mandates can be paused or capped (`payment_warning()` in `synthetic.py`,
+  its own random stream). Unresolved warnings fail more often. Planted, like every
+  effect here. The `payment_warning` feature and signal feed the failed-payment
+  model and the payment-fix action.
+- **Release checks.** Calibration passes when predicted is within 10% of actual,
+  or within the 95% sampling error of the actual rate for that segment's size.
 - **Free tier** (`avod.py`). A separate seeded panel of free viewers with monthly
   viewing, paywall encounters, ad impressions and upgrades. Its upgrade drivers are
   planted assumptions, listed in the module docstring.
@@ -191,7 +198,7 @@ screenshots or a copy of the folder with anyone not covered by that permission.
 | Playbooks (10) | One action per account; nothing is sent |
 | Experiments (12) | Analysis of a randomized test with planted effects |
 | Score output (13.1) | `var/scores.jsonl` |
-| Synthetic data (15) | 20,000 paid accounts and 20,000 free viewers by default rather than 100,000 |
+| Synthetic data (15) | 30,000 paid accounts from December 2023 and 20,000 free viewers by default, rather than 100,000 |
 
 ## Not built
 

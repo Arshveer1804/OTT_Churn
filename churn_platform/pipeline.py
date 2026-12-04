@@ -59,8 +59,10 @@ def backtest(rows, config):
                 if members:
                     actual = sum(y[i] for i in members) / len(members)
                     mean = sum(predicted[i] for i in members) / len(members)
+                    # Sampling error of the observed rate: small segments have few losses.
+                    margin = 1.96 * math.sqrt(actual * (1 - actual) / len(members))
                     segments.append({"segment": segment, "rows": len(members), "actual": actual,
-                                     "predicted": mean,
+                                     "predicted": mean, "margin": margin,
                                      "relative_error": abs(mean - actual) / actual if actual else None})
             result["windows"][name] = {
                 "M0": models.evaluate(y, [models.rules_score(target, r["features"]) for r in test], False),
@@ -82,12 +84,14 @@ def release_gates(windows):
     values = list(windows.values())
     beats = all(w["M1"]["pr_auc"] is not None and w["M1"]["pr_auc"] > w["M0"]["pr_auc"] for w in values)
     lift = all((w["M1"]["top_decile_lift"] or 0) >= 2.0 for w in values)
-    calibrated = all(s["relative_error"] is not None and s["relative_error"] <= 0.10
+    calibrated = all(s["relative_error"] is not None
+                     and (s["relative_error"] <= 0.10 or abs(s["predicted"] - s["actual"]) <= s["margin"])
                      for w in values for s in w["segments"])
     return [
         {"name": "M1 beats M0 on PR-AUC in both later windows", "passed": beats},
         {"name": "Top-decile lift of at least 2.0 in both windows", "passed": lift},
-        {"name": "Predicted within 10% of actual in each billing segment", "passed": calibrated},
+        {"name": "Predicted within 10% of actual, or within sampling error, in each billing segment",
+         "passed": calibrated},
     ]
 
 

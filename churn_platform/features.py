@@ -6,7 +6,7 @@ from . import graph as kg
 
 FEATURES = [
     "annual", "mandate_upi", "mandate_card", "mandate_app_store", "auto_renew", "days_to_renewal",
-    "renewal_number", "prior_lapses", "first_period", "discounted", "pay_failures_90d",
+    "renewal_number", "prior_lapses", "first_period", "annual_renewed", "discounted", "pay_failures_90d", "payment_warning",
     "hours_7", "hours_30", "active_days_30", "days_since_play", "dormant", "trend_7_vs_28",
     "first_week_hours", "top_title_share_30", "live_share_30", "rebuffer_pct_30", "error_rate_30",
     "tickets_30d", "open_ticket", "followed_ending", "followed_ended", "no_bridge",
@@ -106,8 +106,12 @@ def build(history, catalogue, user_id, period, snapshot):
         "renewal_number": min(number, 24),
         "prior_lapses": lapses,
         "first_period": int(number == 1),
+        # A renewed annual subscriber has passed a year-long decision, not a monthly one.
+        "annual_renewed": int(period["end_date"] - start > 100 and number > 1),
         "discounted": int(period["discount"] > 0),
         "pay_failures_90d": sum(e["event_type"] == "payment_failed" for e in events),
+        "payment_warning": int(any(e["event_type"] in ("card_expiring", "mandate_paused")
+                                   and e["event_date"] >= start for e in events)),
         "hours_7": minutes(last7) / 60,
         "hours_30": total30 / 60,
         "active_days_30": len({p[0] for p in last30}),
@@ -132,6 +136,7 @@ def active_signals(f):
     """Observable facts that become EXHIBITS edges, with the value behind each."""
     checks = [
         ("recent_payment_failure", f["pay_failures_90d"] > 0, f"{f['pay_failures_90d']} failure(s)"),
+        ("payment_warning", f["payment_warning"], "card expiring or UPI mandate paused before renewal"),
         ("new_low_start", f["first_period"] and f["first_week_hours"] < 1, f"{f['first_week_hours']:.1f} h in week 1"),
         ("dormant", f["dormant"], f"{f['days_since_play']} days since play"),
         ("viewing_drop", f["trend_7_vs_28"] < 0.5, f"last week at {f['trend_7_vs_28']:.0%} of prior average"),

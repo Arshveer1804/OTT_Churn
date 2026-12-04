@@ -164,6 +164,22 @@ class PlatformTest(unittest.TestCase):
         db.close()
         self.assertEqual((twice, hooks), (0, 0))
 
+    def test_payment_warnings_only_for_card_and_upi_and_raise_failures(self):
+        db = sqlite3.connect(str(self.db))
+        mandates = {r[0] for r in db.execute("""SELECT DISTINCT p.mandate_type FROM subscription_event e
+            JOIN subscription_period p ON p.user_id = e.user_id AND e.event_date BETWEEN p.start_date AND p.end_date
+            WHERE e.event_type IN ('card_expiring', 'mandate_paused')""")}
+        rate = lambda flagged: db.execute(f"""SELECT AVG(EXISTS (SELECT 1 FROM subscription_event f WHERE f.user_id = p.user_id
+                AND f.event_type = 'payment_failed' AND f.event_date = p.end_date))
+            FROM subscription_period p WHERE p.mandate_type IN ('card', 'upi_autopay') AND p.end_date <= ?
+            AND {'' if flagged else 'NOT'} EXISTS (SELECT 1 FROM subscription_event w WHERE w.user_id = p.user_id
+                AND w.event_type IN ('card_expiring', 'mandate_paused') AND w.event_date BETWEEN p.start_date AND p.end_date)""",
+            (cfg.day(self.config["dataset"]["data_through"]),)).fetchone()[0]
+        flagged, unflagged = rate(True), rate(False)
+        db.close()
+        self.assertLessEqual(mandates, {"card", "upi_autopay"})
+        self.assertGreater(flagged, 2 * unflagged)
+
     def test_partner_billed_accounts_come_through_partner_channels(self):
         db = sqlite3.connect(str(self.db))
         partners = {r[0] for r in db.execute("""SELECT x.channel FROM account_context x

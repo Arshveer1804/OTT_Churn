@@ -3,7 +3,7 @@ import unittest
 
 from helpers import cfg, empty_warehouse
 
-from churn_platform import features, graph, models, policy, synthetic
+from churn_platform import features, graph, models, pipeline, policy, synthetic
 
 CONFIG = cfg.load()
 USERS = [f"u{i:06d}" for i in range(4000)]
@@ -192,3 +192,19 @@ class MetricAndModelTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReleaseGateTest(unittest.TestCase):
+    def window(self, predicted, actual, rows, lift=2.5):
+        margin = 1.96 * (actual * (1 - actual) / rows) ** 0.5
+        segment = {"segment": "annual", "rows": rows, "actual": actual, "predicted": predicted,
+                   "margin": margin, "relative_error": abs(predicted - actual) / actual}
+        return {"M0": {"pr_auc": 0.1, "top_decile_lift": 1.0}, "M1": {"pr_auc": 0.2, "top_decile_lift": lift},
+                "segments": [segment]}
+
+    def test_calibration_allows_sampling_error_but_not_real_bias(self):
+        # 3 losses in 130 rows: a 15% miss is within sampling error.
+        self.assertTrue(pipeline.release_gates({"A": self.window(0.0265, 0.023, 130)})[2]["passed"])
+        # The same 15% miss on 20,000 rows is a real bias.
+        self.assertFalse(pipeline.release_gates({"A": self.window(0.0265, 0.023, 20000)})[2]["passed"])
+        self.assertFalse(pipeline.release_gates({"A": self.window(0.2, 0.2, 500, lift=1.9)})[1]["passed"])

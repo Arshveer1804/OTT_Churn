@@ -159,8 +159,8 @@ async function proofPage() {
       Object.entries(result.windows).flatMap(([name, w]) => ["M0", "M1"].map((m) => [name, m, w[m].rows, pct(w[m].base_rate),
         num(w[m].pr_auc), num(w[m].roc_auc), num(w[m].top_decile_lift, 2), num(w[m].brier)]))),
     h("h3", {}, "Predicted against actual, by billing segment"),
-    table(["Window", "Segment", "Rows", "Predicted", "Actual"], Object.entries(result.windows).flatMap(([name, w]) =>
-      w.segments.map((g) => [name, g.segment, g.rows, pct(g.predicted), pct(g.actual)]))),
+    table(["Window", "Segment", "Rows", "Predicted", "Actual", "Sampling error (95%)"], Object.entries(result.windows).flatMap(([name, w]) =>
+      w.segments.map((g) => [name, g.segment, g.rows, pct(g.predicted), pct(g.actual), g.margin === undefined ? "–" : `± ${pct(g.margin)}`]))),
     h("h3", {}, "Release checks"),
     table(["Check", "Result"], result.gates.map((g) => [g.name, g.passed ? "✓ Pass" : "✕ Not met"]))));
   return [
@@ -169,10 +169,18 @@ async function proofPage() {
     h("div", { class: "tiles" },
       verdict("Voluntary model beats simple rules?", ...yes(gate("voluntary", 0)), "On PR-AUC in both later periods."),
       verdict("Finds twice as many leavers as chance?", ...yes(gate("voluntary", 1)), "In the highest-risk 10%, both periods."),
-      verdict("Probabilities accurate for every plan type?", ...yes(gate("voluntary", 2)), "Within 10% for monthly and annual."),
+      verdict("Probabilities accurate for every plan type?", ...yes(gate("voluntary", 2)), "Within 10%, or within sampling error, for monthly and annual."),
+      verdict("Failed-payment model passes every check?", ...yes(report.targets.involuntary.gates.every((g) => g.passed)),
+        "Card expiry and paused UPI mandates give warning before renewal."),
       verdict("Graph features improve prediction?", graphVerdict, graphVerdict === "Yes" ? "ok" : "warning", "Today the graph earns its place through explanation and next steps."),
       helped && harmed && verdict("Does targeting matter?", "Yes, in the test", "ok",
         `Sports-led ${pct(helped.difference)}, long-tenure light viewers +${pct(harmed.difference)} loss.`)),
+    card("How the release checks work, and what is still open", null, h("ul", { class: "ticks" }, [
+      "Calibration passes when the predicted loss rate is within 10% of actual, or within the 95% sampling error of the actual rate. A segment with three losses cannot be held to 10%; a segment with thousands still is.",
+      "Failed payments are predictable only when there is warning. The simulation now includes the warnings real billing systems see, a card expiring before renewal and a UPI mandate paused or capped, as planted effects.",
+      "The simulated history starts in December 2023, so the models have seen annual subscribers reach a second renewal.",
+      "Still open: renewing annual subscribers are hard to calibrate. Hundreds of rows per window are not enough to pin their rate down, so a pilot should check this segment on real volumes first.",
+    ].map((x) => h("li", {}, x)))),
     card("Retention KPIs", "The retention measures from the ontology research that this simulation can compute. Definitions are in the ontology page.",
       retentionKpiTable(), h("p", {}, h("a", { href: "#ontology" }, "See the full ontology ›"))),
     card("Randomized content-recommendation test", "Treatment minus control loss rate, with 95% intervals. The effects were planted in the simulation.",
