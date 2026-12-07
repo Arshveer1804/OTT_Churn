@@ -191,7 +191,7 @@ async function acquirePage() {
 
 // ---------- Retention hub ----------
 async function retainPage() {
-  const k = state.overview.counts;
+  const k = state.overview.counts, experiments = await api("/api/experiments");
   return [
     pageHead("Question 4 · Retention", "Who is about to leave, why, and what will keep them?",
       "This is the part built end to end: separate models for choosing to leave and for failed payments, reasons drawn from the knowledge graph, one next step per subscriber, and randomized control groups to prove what works."),
@@ -205,6 +205,9 @@ async function retainPage() {
       ["prove", "Insights", "What this run is telling you, written from scores, graph and tests.", h("a", { href: "#insights" }, "Read the insights ›")],
       ["cricket", "When a title ends", "What a tournament or season ending does to its followers, and what to offer them next.", h("a", { href: "#content" }, "See content impact ›")],
     ], "features three"),
+    card("Randomized content-recommendation test", "Treatment minus control loss rate, with 95% intervals. Effects were planted in the simulation.",
+      effectChart(experiments), table(["Segment", "Acted on", "Left alone", "Difference in loss", "Verdict"], experiments.map((r) => [capital(words(r.segment)),
+        `${pct(r.treatment_loss)} of ${whole(r.treatment_n)}`, `${pct(r.control_loss)} of ${whole(r.control_n)}`, pct(r.difference), r.verdict]))),
     card("Retention KPIs", "Measures from the ontology research that this simulation computes.", retentionKpiTable()),
     row(card("The rule we would run", null, h("ul", { class: "ticks" }, [
       "Fix payment and playback problems first. They are not a choice to leave.",

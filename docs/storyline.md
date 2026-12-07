@@ -1,4 +1,4 @@
-# Storyline: Kortex for a streaming business like Sony LIV
+# Storyline: Customer Intelligence Sentinels for a streaming business like Sony LIV
 
 Working narrative for the client demo, as of 3 December 2026. Every subscriber,
 viewing session and result in the demo is simulated. Market facts below are
@@ -17,10 +17,11 @@ push; whom to monetise through ads versus subscription and what each is worth;
 which channels bring people who stay; and who will leave, why, and what keeps
 them. They are one question seen from four sides: **for a given user, household
 or cohort, what should we show next, through which surface and commercial model,
-to maximise long-term contribution without hurting the experience?** Kortex
-answers it with one knowledge graph over viewing, content, billing, acquisition
-and experience data, models that are tested before use, and randomized holdouts
-that show what an action is really worth.
+to maximise long-term contribution without hurting the experience?** The
+platform answers it with machine learning that predicts (risk, propensity,
+lifetime value), one knowledge graph over viewing, content, billing, acquisition
+and experience data that explains and connects, and randomized holdouts that show
+what an action is really worth.
 
 ## Act 1. The market moment (public facts)
 
@@ -118,10 +119,15 @@ panels are. The paid weight uses the last public paid figure (33.3 million, May
 should replace. Totals at scale are shown with that caveat and with a calibration
 check against SPNI's reported subscription income.
 
-## Act 4. Proof and pilot
+## Act 4. Approach: machine learning and the knowledge graph together
 
-Evidence first (backtests, release gates, the randomized test, the KPIs it can
-measure), then a 90-day pilot: connect data, score, run holdouts, decide.
+Machine learning ranks people (risk, upgrade propensity, lifetime value). The
+knowledge graph is the shared layer underneath: it feeds the models, explains each
+score and picks the action within consent and holdout rules. In the simulation,
+graph features improved prediction in only one of four tests, so the graph's value
+is mainly explanation, next steps and content economics; prediction is the
+model's job. Randomized holdouts decide what is worth doing. The pilot (16 weeks,
+one cohort) is proposed in conversation rather than on the site.
 
 ## Published methods referred to
 

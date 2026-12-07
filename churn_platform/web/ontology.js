@@ -49,7 +49,7 @@ const ONTOLOGY_DOMAINS = [
     ], kpis: ["Total active users (daily, weekly, monthly), with one clear definition of active", "Watch time per user", "Active days per user", "Sessions per active user",
       "Titles watched", "Completion rate (episode to episode)", "Series completion", "Time to first play", "Search-to-play conversion",
       "Impression-to-play conversion", "Recommendation acceptance", "Content discovery breadth", "Live-event stickiness", "Days since last active session"] },
-  { key: "monetisation", title: "4. Monetisation", link: ["#pilot", "Value & pilot"],
+  { key: "monetisation", title: "4. Monetisation", link: ["#monetise", "Monetisation"],
     classes: [
       ["Monetisation type", "Free (ad supported), mobile only, premium, monthly, annual, non-ad supported"],
       ["Subscription", "Start, renewal and expiry date, status, billing cycle, acquisition source, blended acquisition cost"],
@@ -75,7 +75,7 @@ const ONTOLOGY_DOMAINS = [
       ["Install quality", "Fraud traffic and installs, uninstall, registration, playback, paid conversion"],
     ], kpis: ["Cost per install", "Cost per registered user", "Gross customer acquisition cost", "Incremental customer acquisition cost", "Day-7, day-30 and day-90 retention",
       "Revenue and contribution by acquisition cohort", "CAC payback period", "LTV/CAC ratio", "Fraud rate"] },
-  { key: "retention", title: "6. Customer retention", link: ["#proof", "Evidence"],
+  { key: "retention", title: "6. Customer retention", link: ["#retain", "Retention"],
     classes: [
       ["Churn event", "Cancellation, expiry, non-renewal, prolonged inactivity even if not churned out"],
       ["Churn type", "Voluntary, involuntary, seasonal (for example post-Diwali or sports led), content led, price led, experience"],
@@ -107,7 +107,7 @@ const ONTOLOGY_RELATIONSHIPS = [
   ["Content economics", ["Content drives acquisition", "Content drives engagement", "Content influences retention", "Content generates subscription and advertising revenue", "Content incurs rights, production, localisation and marketing costs", "Revenue minus attributable and allocated costs determines contribution (at an IP level)"]],
 ];
 
-/* Retention KPIs from the ontology that this simulation can measure. Shared with the Evidence page. */
+/* Retention KPIs from the ontology that this simulation can measure. Shown on the Retention page. */
 function retentionKpiTable() {
   const k = state.overview.retention_kpis, e = k.experiment;
   const signed = (x) => (x > 0 ? "+" : "") + pct(x);

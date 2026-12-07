@@ -104,13 +104,13 @@ def insights(scores, meta, cliff, figures):
         add("proof", "The same message helps some and harms others" if helped and harmed
             else "Response differs by segment",
             "Randomized content-recommendation test (effects planted in the simulation): " + "; ".join(parts) + ".",
-            "Target by measured response, not by risk score alone.", "#proof")
+            "Target by measured response, not by risk score alone.", "#retain")
     failing = sorted({target for target, result in meta["models"]["targets"].items()
                       for gate in result["gates"] if not gate["passed"]})
     if failing:
         add("watch", "Models are not yet ready for release",
             f"At least one release check is not met for: {', '.join(failing)} loss.",
-            "Review the evidence page and recalibrate before acting at scale.", "#proof")
+            "Check calibration on real volumes before acting at scale.", "#how")
     return found
 
 

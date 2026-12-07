@@ -1,7 +1,8 @@
 # OTT Churn
 
-**Kortex** is a knowledge graph–powered customer intelligence prototype for a
-streaming service. It answers four questions on a synthetic panel weighted to
+**Customer Intelligence Sentinels** is a customer intelligence prototype for a
+streaming service: machine learning to predict, a knowledge graph to explain and
+connect, and randomized tests to measure. It answers four questions on a synthetic panel weighted to
 Sony LIV's public size: what content to acquire, commission and promote; whom to
 monetise through ads or subscription and what each is worth; which acquisition
 channels bring people who stay; and who will churn, why, and what keeps them.

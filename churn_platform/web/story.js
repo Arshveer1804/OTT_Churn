@@ -1,5 +1,5 @@
 "use strict";
-// The story pages: home, how it works, evidence, value and pilot.
+// The story pages: home and the approach.
 
 const section = (eyebrow, title, ...children) => h("section", { class: "band" },
   h("p", { class: "eyebrow" }, eyebrow), h("h2", {}, title), children);
@@ -32,9 +32,9 @@ async function homePage() {
   const links = Object.values(graph.relations).reduce((a, b) => a + b, 0);
   return [
     h("section", { class: "hero" },
-      h("div", {}, h("p", { class: "eyebrow" }, "Kortex · The brain over your customer data"),
+      h("div", {}, h("p", { class: "eyebrow" }, "Customer Intelligence Sentinels"),
         h("h1", {}, "What should we show this viewer next, ", h("span", { class: "grad" }, "and will it keep them?")),
-        h("p", { class: "lead" }, "Kortex is a customer intelligence platform for streaming businesses. It connects viewing, content, billing, acquisition and playback quality in one knowledge graph, so a single question about one subscriber, household or cohort gets an answer with its reason. Today the demo goes deepest on churn: who is about to leave, why, and what to do next."),
+        h("p", { class: "lead" }, "A customer intelligence platform for streaming businesses. Machine learning models predict what each subscriber, household or cohort is likely to do; a knowledge graph connecting viewing, content, billing, acquisition and playback quality explains why and finds the next best step; randomized tests measure what each step is worth."),
         h("div", { class: "actions" }, h("a", { class: "button", href: "#market" }, "Start with the market ›"),
           h("a", { class: "button ghost", href: "#graph" }, "Watch it work"))),
       heroGraph()),
@@ -74,9 +74,9 @@ async function homePage() {
     section("Act 4 · Our approach", "Understand, predict, act and prove.",
       features([
         ["graph", "Understand", "A knowledge graph links each subscriber to what they watch, pay and experience.", h("a", { href: "#graph" }, "See the graph ›")],
-        ["predict", "Predict", "Models score each renewal using only what was known at the time.", h("a", { href: "#predict" }, "See the predictions ›")],
+        ["predict", "Predict", "Machine learning scores each renewal and upgrade using only what was known at the time.", h("a", { href: "#how" }, "Why both ›")],
         ["act", "Act", "A policy picks one next step, within consent, contact limits and holdouts.", h("a", { href: "#customers" }, "See the queue ›")],
-        ["prove", "Prove", "Randomized tests show whether an action helps, does nothing or causes harm.", h("a", { href: "#proof" }, "See the evidence ›")],
+        ["prove", "Prove", "Randomized tests show whether an action helps, does nothing or causes harm.", h("a", { href: "#retain" }, "See the test results ›")],
       ])),
     section("Running now, on simulated data", "One batch run of this demo",
       tiles([["Simulated active subscribers", whole(state.overview.counts.active)],
@@ -87,8 +87,36 @@ async function homePage() {
       features([
         ["check", "No claim without a control group", "A saved subscriber counts only when compared with similar people who were left alone."],
         ["check", "Privacy by design", "Child profiles are not profiled, opt-outs are respected and no discounts go out without sign-off."],
-        ["check", "Honest about limits", "The evidence page shows which checks the models pass and which they do not yet."],
+        ["check", "Tested before use", "Every model is tested on later periods than it learned from, against a simple rules baseline."],
       ], "features three")),
+  ];
+}
+
+function whyBoth(report) {
+  const comparisons = Object.values(report.targets).flatMap((r) => r.graph_comparison);
+  const helped = comparisons.filter((c) => c.verdict === "graph helps").length;
+  const gates = Object.values(report.targets).flatMap((r) => r.gates);
+  const passed = gates.filter((g) => g.passed).length;
+  return [
+    card("What each part does for the four questions", null, table(["Question", "Machine learning", "Knowledge graph", "Experiments"], [
+      [h("b", {}, "Content"), "Forecast viewing, sign-ups and renewals each title drives", "Who depends on a title, when its rights end, what replaces it; title, sport, language and talent links", "Lift from promoting or bridging a title"],
+      [h("b", {}, "Monetisation"), "Upgrade propensity and lifetime value per viewer", "The viewer's sports and languages against what goes live next month; plan and who bills", "Paywall timing, plan and price tests"],
+      [h("b", {}, "Acquisition"), "Predicted lifetime value of each new account", "Channel to campaign to creative to title to cohort, so value traces back to spend", "Incrementality from geo holdouts"],
+      [h("b", {}, "Retention"), "Risk of choosing to leave and of a failed payment", "The reason (title ending, payment, playback), the next title, and the guardrails: consent, contact limits, holdouts", "Who is helped and who is harmed by each action"],
+    ])),
+    h("div", { class: "row" },
+      card("What this run shows", null, h("ul", { class: "ticks" }, [
+        `Adding graph features to the model improved accuracy in ${helped} of ${comparisons.length} tests; in the rest there was no clear difference. Prediction is mainly the model's job.`,
+        "The graph earns its place elsewhere: every score arrives with its reason, the next title to offer, and the rules that decide whether to act at all.",
+        "The randomized test shows why measurement matters: the same recommendation helped sports-led viewers and harmed long-tenure light viewers, and averaged to nothing.",
+        `${passed} of ${gates.length} model release checks pass. Calibration for renewing annual subscribers needs real volumes to confirm.`,
+      ].map((x) => h("li", {}, x)))),
+      card("Our recommendation", null, h("ul", { class: "ticks" }, [
+        "Use machine learning for every number that ranks people: risk, propensity, lifetime value.",
+        "Use the knowledge graph as the shared layer underneath: it feeds the models, explains their scores and chooses the action.",
+        "Use randomized holdouts to decide what is worth doing, and feed the results back into both.",
+        "Start where the graph adds most: content economics and churn reasons, where relationships between titles, calendars and subscribers decide the answer.",
+      ].map((x) => h("li", {}, x))))),
   ];
 }
 
@@ -129,7 +157,10 @@ async function howPage() {
   }
   choose(0);
   return [
-    pageHead("How it works", "Six steps from raw events to a tested next action", "Select a step to see what goes in and what comes out."),
+    pageHead("Approach", "Machine learning predicts. The knowledge graph explains and connects. Experiments prove.",
+      "Neither alone is enough. A model gives a probability without a reason or a next step; a graph gives reasons and relationships but cannot rank millions of subscribers by likelihood. The solution uses both, and measures the result."),
+    whyBoth(report),
+    h("h2", {}, "Six steps from raw events to a tested next action"),
     h("div", { class: "steps" }, buttons), detail,
     card("Operating rhythm", "The demo runs as a batch. It is not a real-time system.",
       features([
@@ -137,111 +168,5 @@ async function howPage() {
         ["act", "Weekly", "Review experiment health, complaints and the next two weeks of content."],
         ["prove", "Monthly", "Check calibration, segment performance and spend against measured effect."],
       ], "features three")),
-  ];
-}
-
-async function proofPage() {
-  const [report, experiments] = await Promise.all([api("/api/models"), api("/api/experiments")]);
-  const targets = Object.values(report.targets);
-  const gate = (target, i) => report.targets[target].gates[i].passed;
-  const helped = targets.length && experiments.find((r) => r.segment === "sports_led");
-  const harmed = experiments.find((r) => r.segment === "long_tenure_light");
-  const comparisons = targets.flatMap((t) => t.graph_comparison);
-  const graphVerdict = comparisons.every((c) => c.verdict === "no clear difference") ? "Not shown"
-    : comparisons.every((c) => c.verdict === "graph helps") ? "Yes" : "Mixed";
-  const verdict = (title, answer, tone, text) => h("article", { class: `card verdict ${tone}` },
-    h("p", { class: "muted" }, title), h("b", {}, answer), h("p", { class: "muted" }, text));
-  const yes = (ok) => (ok ? ["✓ Yes", "ok"] : ["✕ Not yet", "warning"]);
-  const signed = (x) => (x > 0 ? "+" : "") + num(x);
-  const blocks = Object.entries(report.targets).map(([target, result]) => card(
-    `${capital(target)} loss model`, "M0 is a rules baseline, M1 is regularised logistic regression. Both are tested on later time windows.",
-    table(["Window", "Model", "Rows", "Base rate", "PR-AUC", "ROC-AUC", "Top-decile lift", "Brier"],
-      Object.entries(result.windows).flatMap(([name, w]) => ["M0", "M1"].map((m) => [name, m, w[m].rows, pct(w[m].base_rate),
-        num(w[m].pr_auc), num(w[m].roc_auc), num(w[m].top_decile_lift, 2), num(w[m].brier)]))),
-    h("h3", {}, "Predicted against actual, by billing segment"),
-    table(["Window", "Segment", "Rows", "Predicted", "Actual", "Sampling error (95%)"], Object.entries(result.windows).flatMap(([name, w]) =>
-      w.segments.map((g) => [name, g.segment, g.rows, pct(g.predicted), pct(g.actual), g.margin === undefined ? "–" : `± ${pct(g.margin)}`]))),
-    h("h3", {}, "Release checks"),
-    table(["Check", "Result"], result.gates.map((g) => [g.name, g.passed ? "✓ Pass" : "✕ Not met"]))));
-  return [
-    pageHead("Evidence", "What this demo can show, and what it cannot yet",
-      "These results come from simulated data with effects built into it. They show the method works end to end. They are not proof of results for a real service."),
-    h("div", { class: "tiles" },
-      verdict("Voluntary model beats simple rules?", ...yes(gate("voluntary", 0)), "On PR-AUC in both later periods."),
-      verdict("Finds twice as many leavers as chance?", ...yes(gate("voluntary", 1)), "In the highest-risk 10%, both periods."),
-      verdict("Probabilities accurate for every plan type?", ...yes(gate("voluntary", 2)), "Within 10%, or within sampling error, for monthly and annual."),
-      verdict("Failed-payment model passes every check?", ...yes(report.targets.involuntary.gates.every((g) => g.passed)),
-        "Card expiry and paused UPI mandates give warning before renewal."),
-      verdict("Graph features improve prediction?", graphVerdict, graphVerdict === "Yes" ? "ok" : "warning", "Today the graph earns its place through explanation and next steps."),
-      helped && harmed && verdict("Does targeting matter?", "Yes, in the test", "ok",
-        `Sports-led ${pct(helped.difference)}, long-tenure light viewers +${pct(harmed.difference)} loss.`)),
-    card("How the release checks work, and what is still open", null, h("ul", { class: "ticks" }, [
-      "Calibration passes when the predicted loss rate is within 10% of actual, or within the 95% sampling error of the actual rate. A segment with three losses cannot be held to 10%; a segment with thousands still is.",
-      "Failed payments are predictable only when there is warning. The simulation now includes the warnings real billing systems see, a card expiring before renewal and a UPI mandate paused or capped, as planted effects.",
-      "The simulated history starts in December 2023, so the models have seen annual subscribers reach a second renewal.",
-      "Still open: renewing annual subscribers are hard to calibrate. Hundreds of rows per window are not enough to pin their rate down, so a pilot should check this segment on real volumes first.",
-    ].map((x) => h("li", {}, x)))),
-    card("Retention KPIs", "The retention measures from the ontology research that this simulation can compute. Definitions are in the ontology page.",
-      retentionKpiTable(), h("p", {}, h("a", { href: "#ontology" }, "See the full ontology ›"))),
-    card("Randomized content-recommendation test", "Treatment minus control loss rate, with 95% intervals. The effects were planted in the simulation.",
-      effectChart(experiments), table(["Segment", "Treatment", "Control", "Difference", "Verdict"], experiments.map((r) => [words(r.segment),
-        `${pct(r.treatment_loss)} of ${r.treatment_n}`, `${pct(r.control_loss)} of ${r.control_n}`, pct(r.difference), r.verdict]))),
-    card("Do graph features improve prediction?",
-      `The same model trained with and without ${report.graph_features.map(words).join(", ")}. A difference counts only if its 95% interval stays on one side of zero.`,
-      table(["Loss type", "Window", "PR-AUC with graph", "PR-AUC without", "Difference", "95% interval", "Verdict"],
-        Object.entries(report.targets).flatMap(([target, result]) => result.graph_comparison.map((c) => [target, c.window, num(c.with_graph),
-          num(c.without_graph), signed(c.difference), `${signed(c.low)} to ${signed(c.high)}`, c.verdict])))),
-    blocks,
-  ];
-}
-
-function calculator() {
-  const fields = [["base", "Eligible paid subscribers", 1000000, 10000], ["revenue", "Net annual revenue per subscriber (₹)", 1000, 50],
-    ["reduction", "Churn reduction (percentage points)", 1, 0.1], ["offers", "Offer and messaging cost per year (₹)", 0, 100000],
-    ["running", "Platform and operating cost per year (₹)", 0, 100000]];
-  const inputs = {}, output = h("div", { class: "result" });
-  function update() {
-    const value = Object.fromEntries(fields.map(([key]) => [key, Math.max(0, Number(inputs[key].value) || 0)]));
-    const saved = value.base * Math.min(100, value.reduction) / 100;
-    const gross = saved * value.revenue, net = gross - value.offers - value.running;
-    output.replaceChildren(h("p", { class: "muted" }, "Net first-year value in this scenario"), h("b", {}, bigRupees(net)),
-      table(["", ""], [["Subscribers kept", whole(Math.round(saved))], ["Retained revenue before costs", bigRupees(gross)],
-        ["Costs entered", bigRupees(value.offers + value.running)]]));
-  }
-  const form = h("form", { class: "calc", oninput: update, onsubmit: (e) => e.preventDefault() },
-    fields.map(([key, label, start, step]) => {
-      inputs[key] = h("input", { type: "number", min: 0, step, value: start, id: `calc-${key}` });
-      return h("label", { for: `calc-${key}` }, label, inputs[key]);
-    }));
-  update();
-  return card("Scenario calculator", "Your assumptions, not a forecast. Retained revenue = subscribers × churn reduction × annual revenue; costs are then subtracted.",
-    h("div", { class: "row" }, form, output));
-}
-
-function pilotPage() {
-  const phases = [
-    ["Weeks 1–4", "Discover", "Agree the churn definition, map data and consent, and pick one cohort.", "Data coverage and label quality"],
-    ["Weeks 5–8", "Build", "Load your data into the graph, build features and baseline models.", "Accuracy on later periods"],
-    ["Weeks 9–14", "Experiment", "Randomize between business as usual, a conventional model and the graph-assisted approach.", "Incremental retained revenue"],
-    ["Weeks 15–16", "Decide", "Review value, fairness, privacy and operations.", "Scale, refine or stop"],
-  ];
-  return [
-    pageHead("Value & pilot", "Prove it on one cohort before scaling",
-      "A proposed 16-week pilot. Start with annual renewals 30 days out, or subscribers who joined around a defined sports event."),
-    h("ol", { class: "timeline" }, phases.map(([when, name, text, gate]) => h("li", { class: "card" },
-      h("p", { class: "eyebrow" }, when), h("h3", {}, name), h("p", { class: "muted" }, text), h("p", {}, h("b", {}, "Gate: "), gate)))),
-    calculator(),
-    row(card("What we would need from you", null, h("ul", { class: "ticks" }, [
-      "Subscription periods, plans and renewal events", "Payment attempts and mandate status", "Playback sessions with quality measures",
-      "Content catalogue, rights and release calendar", "Consent, opt-out and age flags", "An agreed holdout that is never targeted",
-    ].map((x) => h("li", {}, x)))),
-    card("Today and planned", "What the demo does now, and what a pilot would still need.", table(["Capability", "Status"], [
-      ["Knowledge graph, explanations and content impact", "In the demo"], ["Risk models with later-period tests", "In the demo (baseline)"],
-      ["Next-step policy with holdout and consent", "In the demo"], ["Connectors to your systems", "Planned"], ["Sending through CRM and app channels", "Planned"],
-      ["Timing and response (survival, uplift) models", "Planned"], ["History over time, households and devices in the graph", "Planned"],
-      ["Sign-in, access control and monitoring", "Planned"]]))),
-    h("section", { class: "cta" }, h("h2", {}, "See the whole journey once more"),
-      h("p", { class: "muted" }, "From a subscriber's signals to a next step with guardrails."),
-      h("a", { class: "button", href: "#graph" }, "Replay the live graph ›")),
   ];
 }

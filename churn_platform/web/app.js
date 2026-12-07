@@ -2,14 +2,13 @@
 // Routing and the storyline order.
 
 const STORY = [
-  ["home", "Home"], ["market", "Market"], ["ontology", "Ontology"], ["programming", "Content"], ["monetise", "Monetisation"],
+  ["home", "Home"], ["market", "Market"], ["ontology", "Ontology"], ["how", "Approach"], ["programming", "Content"], ["monetise", "Monetisation"],
   ["acquire", "Acquisition"], ["retain", "Retention"], ["cockpit", "Cockpit"], ["predict", "Predictive analytics"], ["graph", "Live graph"],
-  ["customers", "At-risk customers"], ["insights", "Insights"], ["content", "Content impact"], ["how", "How it works"],
-  ["proof", "Evidence"], ["pilot", "Value & pilot"],
+  ["customers", "At-risk customers"], ["insights", "Insights"], ["content", "Content impact"],
 ];
 // Pages without their own nav link light up their section's link.
-const NAV_GROUP = { cockpit: "retain", predict: "retain", graph: "retain", customers: "retain", insights: "retain", content: "programming", how: "proof" };
-const ALIASES = { overview: "cockpit", dashboard: "cockpit", accounts: "customers", account: "customer", models: "proof" };
+const NAV_GROUP = { cockpit: "retain", predict: "retain", graph: "retain", customers: "retain", insights: "retain", content: "programming" };
+const ALIASES = { overview: "cockpit", dashboard: "cockpit", accounts: "customers", account: "customer", models: "how", proof: "how", pilot: "home" };
 let visit = 0, current = "home";
 
 async function route() {
@@ -21,7 +20,7 @@ async function route() {
     home: homePage, market: marketPage, programming: () => programmingPage(params), monetise: monetisePage, acquire: acquirePage, retain: retainPage,
     how: howPage, ontology: ontologyPage, cockpit: () => cockpitPage(id), predict: predictPage, graph: () => graphPage(id),
     customers: () => customersPage(params), customer: () => customerPage(id), insights: insightsPage,
-    content: () => contentPage(id), proof: proofPage, pilot: pilotPage,
+    content: () => contentPage(id),
   };
   if (!pages[page]) page = "home";
   current = page === "customer" ? "customers" : page;
